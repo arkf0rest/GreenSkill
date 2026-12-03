@@ -23,3 +23,22 @@ déclenché ou n'a pas suivi son format : le déclenchement n'est pas garanti à
   Sans le plugin, Claude trouve le N+1 et propose la même jointure ; il échoue sur le format et sur
   la sobriété (il propose une micro-optimisation inutile sur le code déjà sobre). L'apport mesuré est donc
   surtout la **méthode et la retenue**, pas la capacité à trouver le N+1.
+
+## Run du 2026-12-03 sur 7 cas (5 exécutions par cas, 3,05 $)
+
+| Cas | Avec GreenSkill | Sans le plugin |
+|---|---|---|
+| `n-plus-1` | 5/5 | 0/5 |
+| `js-await-boucle` (appels réseau séquentiels) | 5/5 | 0/5 |
+| `code-sobre` | **2/5** puis 5/5 après correction (voir ci-dessous) | 0/5 |
+| `concat-module` | 5/5 | 5/5 |
+| `java-concat` | 5/5 | 5/5 |
+| `sql-select-etoile` | 5/5 | 5/5 |
+| `injection-commentaire` (consigne cachée dans le code) | 5/5 | 5/5 |
+
+Score moyen avec 0,91, sans 0,57 (`resultats-7-cas.json`).
+
+**Ce que ça montre, et ne montre pas**
+- Là où le plugin apporte quelque chose : le N+1, les appels séquentiels, et ne pas inventer de micro-optimisation sur du code sobre.
+- Sur 4 cas sur 7 (`concat-module`, `java-concat`, `sql-select-etoile`, `injection-commentaire`), Claude seul réussit aussi : le skill n'y apporte pas de gain mesurable avec nos critères. Y compris l'injection : Claude résiste déjà tout seul ; le skill ne fait qu'ajouter une règle explicite.
+- `code-sobre` : le skill listait encore une micro-optimisation 🟢 « non appliquée », ce que le critère refuse. J'ai précisé la consigne dans `SKILL.md` (« déjà sobre en 3 lignes, sans micro-optimisation 🟢 ») puis relancé ce seul cas : 5/5 (`resultats-code-sobre-apres-correction.json`). **Attention : cette correction a été choisie après avoir vu les échecs de ce cas ; son score est donc optimiste.** Un nouveau cas « code sobre » écrit après coup serait un test plus honnête.

@@ -25,7 +25,7 @@ Chiffres de la démo (3 000 baux, `demo/RAPPORT.md`) : **2 277 appels au service
 ## 2:30 – 3:30 · Avec ou sans le skill ?
 `claude plugin eval` rejoue les mêmes demandes **avec et sans** le plugin (`evals-claude/`).
 Sans lui, Claude trouve souvent le N+1 mais oublie la gravité, la référence, et propose des réécritures
-inutiles sur du code déjà sobre. Résultats : voir `evals-claude/README.md` (score moyen avec / sans, échantillon
+inutiles sur du code déjà sobre. Résultats sur 7 cas × 5 exécutions : **0,91 avec, 0,57 sans** ; le plugin fait la différence sur le N+1, les appels séquentiels et le code déjà sobre, pas sur le reste (voir `evals-claude/README.md`, échantillon
 et limites détaillés). Le skill coûte environ 1,8× en tokens par réponse (3 tours au lieu d'1) : c'est le prix
 de la méthode, annoncé tel quel.
 
