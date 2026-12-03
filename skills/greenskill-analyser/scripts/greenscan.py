@@ -395,6 +395,10 @@ def recherche_sur_ensemble(code, noms):
                          % (re.escape(n), re.escape(n), re.escape(n)), code) for n in noms)
 
 
+ECRITURE_PY = re.compile(r"\.(save|delete|create|get_or_create|update_or_create)\s*\(")
+LECTURE_PY = re.compile(r"\.objects\.(get|filter|all|exclude|first|count|exists|values|in_bulk)\b|\.(filter|exclude|count|exists|first|get)\s*\(|cursor\.execute|session\.(query|execute)")
+
+
 def lignes_entete_for(lignes):
     """Indices des lignes d'un `for ... in (...)` écrit sur plusieurs lignes (itérable évalué une fois)."""
     res, i = set(), 0
@@ -455,6 +459,10 @@ def analyser_fichier(chemin):
         if "greenskill: ignore" in ligne or "greenskill-ignore" in ligne:
             continue  # faux positif assumé par l'équipe, documenté dans le code
         for rid, (grav, cat, msg, fix) in hits.items():
+            if rid == "DB-LOOP" and lang == "python" and ECRITURE_PY.search(code) and not LECTURE_PY.search(code):
+                grav = "moyenne"  # écriture par objet : souvent voulue (signaux, historique) ; bulk_* seulement si équivalent
+                msg = "Écriture en base dans une boucle : une requête par objet (à valider : signaux, historique, validation)"
+                fix = "bulk_create / bulk_update / update() si les effets de bord (signaux, save() surchargé) ne sont pas nécessaires"
             constats.append({
                 "reference": REFERENCES.get(rid, ""),
                 "fichier": chemin, "ligne": i + 1, "regle": rid, "gravite": grav,
