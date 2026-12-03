@@ -1,0 +1,53 @@
+# GreenSkill : présentation au jury (5 minutes)
+
+Chronomètre indicatif. Tous les chiffres viennent du dépôt : on peut les rejouer devant le jury.
+
+## 0:00 – 0:30 · Le problème
+« Un code qui marche peut gaspiller : une requête par ligne, un fichier relu à chaque appel, une
+chaîne recopiée à chaque tour de boucle. Personne ne le voit en test, tout le monde le paie en
+serveurs, en batterie et en CO₂. GreenSkill est un skill Claude qui les trouve et les corrige. »
+
+## 0:30 – 1:30 · Démo en direct (2 commandes)
+1. Dans Claude Code : `/greenskill-analyser demo/avant` (ou « réduis la consommation de gestion_locative.py »).
+2. Montrer le rapport : tableau gravité, catégorie, ligne, correction, **référence creedengo / RGESN**.
+3. `python3 demo/lancer_demo.py` : même résultat avant et après, chiffres affichés.
+
+Chiffres de la démo (3 000 baux, `demo/RAPPORT.md`) : **2 277 appels au service distant → 4**, durée
+**5,75 s → 0,018 s (−99,7 %)**, sortie identique octet pour octet.
+
+## 1:30 – 2:30 · Pourquoi on peut lui faire confiance
+- **Rappel 98 % (40 problèmes sur 41), précision 100 %, 0 fausse alerte sur le code sobre** (`evals/`).
+- **Corpus de 21 cas** dans 4 langages (Python, JS, Java, PHP) : sorties identiques sur 21/21 ; le scanner voit
+  18 cas sur 18 annotés (`corpus/RESULTATS.md`).
+- **Honnêteté mesurée** : en Python, `+=` sur une chaîne est inoffensif dans une fonction mais O(n²) au
+  niveau module (3,6 s → 0,02 s). Le skill fait la distinction au lieu de promettre un gain partout.
+
+## 2:30 – 3:30 · Avec ou sans le skill ?
+`claude plugin eval` rejoue les mêmes demandes **avec et sans** le plugin (`evals-claude/`).
+Sans lui, Claude trouve souvent le N+1 mais oublie la gravité, la référence, et propose des réécritures
+inutiles sur du code déjà sobre. Résultats : voir `evals-claude/README.md` (score moyen avec / sans, échantillon
+et limites détaillés). Le skill coûte environ 1,8× en tokens par réponse (3 tours au lieu d'1) : c'est le prix
+de la méthode, annoncé tel quel.
+
+## 3:30 – 4:15 · Énergie et CO₂ (estimations, à dire comme telles)
+CodeCarbon : **16,9 → 0,07 mWh par relevé (−99,6 %)**, processeur seul **−98 %**. Valeurs absolues minuscules ;
+c'est le rapport (×100 à ×250) qui compte, multiplié par chaque exécution. Pas de compteur RAPL dans notre
+conteneur : chiffres estimés, à refaire sur un PC Linux pour une vraie mesure.
+
+## 4:15 – 5:00 · Sûr, installable, intégré
+- **Sécurité** : le code analysé est une donnée, jamais une instruction (test d'injection dans les évals) ;
+  commandes du projet seulement avec l'accord de l'utilisateur ; mesure sans shell, mémoire et durée bornées.
+- **Installation en 2 lignes** : `/plugin marketplace add arkf0rest/GreenSkill` puis
+  `/plugin install greenskill@greenskill` (testé en profil vierge). Coût permanent : ~250 tokens.
+- **Dans la CI** : `greenscan.py --fail-on forte --changed-only --sarif` : seulement les lignes de la PR,
+  rapport dans l'onglet Code scanning de GitHub.
+- **Pour le sujet national « Musée 2026 »** : un site frugal (images optimisées, chargement paresseux), analysé
+  puis mesuré avant/après avec les mêmes outils.
+
+## Questions probables
+- *« Vos chiffres sont-ils fiables ? »* Médianes sur plusieurs exécutions, séries brutes publiées ; temps sur
+  conteneur partagé = ordres de grandeur, compteurs (requêtes, appels) déterministes.
+- *« Le skill consomme-t-il lui-même ? »* Oui : ~2 150 tokens à l'appel (−27 % après allègement), ~250 en
+  permanence. Il vaut le coup quand il évite une requête par ligne sur un vrai volume.
+- *« Et si le scanner se trompe ? »* Ce sont des pistes : Claude relit le code ; faux positif assumé avec
+  `greenskill: ignore`.
