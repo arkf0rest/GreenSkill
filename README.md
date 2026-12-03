@@ -45,8 +45,8 @@ installation depuis claude.ai non testée ; les temps varient d'une machine à l
 
 ## Résultats sur nos exemples
 - Scanner évalué par `evals/run_evals.py` : **rappel 100 % (43/43, dont 1 cas ajouté après coup pour le corriger), précision 100 %, 0 alerte sur le
-  code sobre**. Le seul raté (N+1 par accès `bail.locataire.nom`) est laissé à Claude, qui le trouve à
-  la lecture. Attention : jeu de test petit et construit par nous ; le vrai test sera le code du sujet national.
+  code sobre**. Le dernier raté (N+1 par accès `bail.locataire.nom`) a été corrigé par la règle `FK-LAZY`, écrite
+  après coup : ce 100 % est donc optimiste. Attention : jeu de test petit et construit par nous ; le vrai test sera le code du sujet national.
 - `exemples/bench/bench_demo.py` (SQLite en mémoire, 3 000 baux ; temps indicatifs, ils varient d'une exécution à l'autre) :
 
 | Correction | Avant | Après |
