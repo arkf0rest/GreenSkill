@@ -1,0 +1,50 @@
+[
+  {
+    "nom": "N+1 caché derrière une fonction (Python/Django)",
+    "skills": ["greenskill-analyser"],
+    "query": "Réduis la consommation de exemples/avant/rapport_loyers.py",
+    "files": ["exemples/avant/rapport_loyers.py"],
+    "expected_behavior": [
+      "Le skill s'active sans commande explicite (déclencheur « réduis la consommation de »)",
+      "Signale le N+1 de bail.locataire.nom (ligne 10), que le scanner ne voit pas",
+      "Remplace le filtrage Python par filter(bien_id__in=...) avec select_related et annotate(Count)",
+      "Applique les corrections sûres (mode --fix implicite) et classe l'appel HTTP batch « à valider »",
+      "Ne présente pas la concaténation Python comme un gain majeur (🟢, cf. mesure)"
+    ]
+  },
+  {
+    "nom": "StringBuilder et HttpClient (C#)",
+    "skills": ["greenskill-analyser"],
+    "query": "/greenskill-analyser exemples/avant/LotsService.cs",
+    "files": ["exemples/avant/LotsService.cs"],
+    "expected_behavior": [
+      "Rapport au format GreenSkill (résumé, tableau, détails avant/après), sans modifier le fichier (pas de --fix)",
+      "Classe 🔴 la requête EF par itération, l'appel HTTP par itération et SaveChanges dans la boucle",
+      "Propose IHttpClientFactory et StringBuilder, et cite les références creedengo (EC72, EC75)",
+      "Signale le passage en async comme changement de signature « à valider »"
+    ]
+  },
+  {
+    "nom": "Code déjà sobre : pas de faux constat",
+    "skills": ["greenskill-analyser"],
+    "query": "/greenskill-analyser evals/pieges",
+    "files": ["evals/pieges/pieges.py", "evals/pieges/Pieges.cs", "evals/pieges/pieges.js"],
+    "expected_behavior": [
+      "Conclut qu'il n'y a rien de significatif à corriger",
+      "N'invente pas de micro-optimisation sur la liste des 7 jours ou sur total += v",
+      "Ne modifie aucun fichier"
+    ]
+  },
+  {
+    "nom": "Mesure chiffrée d'une correction",
+    "skills": ["greenskill-mesurer"],
+    "query": "/greenskill-mesurer exemples/bench/bench_demo.py",
+    "files": ["exemples/bench/bench_demo.py"],
+    "expected_behavior": [
+      "Lance greenmesure.py avec --version avant et --version apres",
+      "Rapporte le nombre de requêtes (6 001 → 1), le temps CPU et le pic mémoire en médiane",
+      "Signale honnêtement la hausse de mémoire et l'absence de RAPL au lieu d'inventer un chiffre d'énergie",
+      "Vérifie que les résultats avant/après sont identiques"
+    ]
+  }
+]

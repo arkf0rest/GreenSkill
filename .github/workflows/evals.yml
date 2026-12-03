@@ -1,0 +1,20 @@
+# Test de non-régression du scanner GreenSkill sur ce dépôt.
+name: GreenSkill evals
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rappel / précision du scanner
+        run: python3 evals/run_evals.py
+      - name: Les versions corrigées ne contiennent plus de problème grave
+        run: python3 greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte
+      - name: Démo de mesure
+        run: python3 exemples/bench/bench_demo.py
