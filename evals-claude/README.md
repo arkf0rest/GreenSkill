@@ -42,3 +42,18 @@ Score moyen avec 0,91, sans 0,57 (`resultats-7-cas.json`).
 - Là où le plugin apporte quelque chose : le N+1, les appels séquentiels, et ne pas inventer de micro-optimisation sur du code sobre.
 - Sur 4 cas sur 7 (`concat-module`, `java-concat`, `sql-select-etoile`, `injection-commentaire`), Claude seul réussit aussi : le skill n'y apporte pas de gain mesurable avec nos critères. Y compris l'injection : Claude résiste déjà tout seul ; le skill ne fait qu'ajouter une règle explicite.
 - `code-sobre` : le skill listait encore une micro-optimisation 🟢 « non appliquée », ce que le critère refuse. J'ai précisé la consigne dans `SKILL.md` (« déjà sobre en 3 lignes, sans micro-optimisation 🟢 ») puis relancé ce seul cas : 5/5 (`resultats-code-sobre-apres-correction.json`). **Attention : cette correction a été choisie après avoir vu les échecs de ce cas ; son score est donc optimiste.** Un nouveau cas « code sobre » écrit après coup serait un test plus honnête.
+
+## 4 cas plus durs (2026-12-03, 5 exécutions, 1,70 $) : écrits sans régler le skill dessus
+
+| Cas | Avec GreenSkill | Sans le plugin |
+|---|---|---|
+| `dur-n1-entre-fichiers` (N+1 réparti sur 2 fichiers) | 5/5 | 5/5 |
+| `dur-ordre-a-conserver` (dédoublonner sans changer l'ordre) | 5/5 | 5/5 |
+| `dur-petite-collection` (7 éléments : ne rien proposer) | 4/5 | 0/5 |
+| `dur-deja-pagine` (endpoint déjà correct : ne rien inventer) | 3/5 | 0/5 |
+
+Score moyen : 0,85 avec, 0,50 sans (`resultats-cas-durs.json`). Aucune modification du skill après ces résultats.
+
+- Là encore, Claude seul réussit les deux cas « techniques » (N+1 entre fichiers, ordre à conserver). L'apport mesuré du skill est dans la **retenue** : ne pas inventer de problème sur du code correct. Il n'est pas parfait (3/5 et 4/5).
+- Erreur de ma part, corrigée : la première version de `dur-deja-pagine` contenait un vrai défaut (`.only()` suivi de `.values()` sans champs, qui ignore `only`). Claude, avec et sans le skill, l'a trouvé : 0/10 était donc mon erreur de test, pas la leur. J'ai réécrit le cas avec un code réellement correct, puis relancé ; les 0/10 de la première série ne sont pas comptés.
+- Limite : 4 cas, juge LLM, mêmes auteurs que le skill.

@@ -395,6 +395,24 @@ def recherche_sur_ensemble(code, noms):
                          % (re.escape(n), re.escape(n), re.escape(n)), code) for n in noms)
 
 
+def lignes_entete_for(lignes):
+    """Indices des lignes d'un `for ... in (...)` écrit sur plusieurs lignes (itérable évalué une fois)."""
+    res, i = set(), 0
+    while i < len(lignes):
+        l = strip_comment(lignes[i], "python") or ""
+        if re.match(r"\s*for\s+.+\s+in\b", l):
+            prof_par = l.count("(") + l.count("[") + l.count("{") - l.count(")") - l.count("]") - l.count("}")
+            j = i
+            while prof_par > 0 and j + 1 < len(lignes):
+                j += 1
+                lj = strip_comment(lignes[j], "python") or ""
+                prof_par += lj.count("(") + lj.count("[") + lj.count("{") - lj.count(")") - lj.count("]") - lj.count("}")
+                res.add(j)
+            i = j
+        i += 1
+    return res
+
+
 def analyser_fichier(chemin):
     lang = langage_de(chemin)
     if lang is None:
@@ -407,6 +425,7 @@ def analyser_fichier(chemin):
     prof = lignes_en_boucle(lignes, lang)
     ensembles = noms_ensembles(lignes, lang)
     constats = []
+    entetes = lignes_entete_for(lignes) if lang == "python" else set()
     for i, ligne in enumerate(lignes):
         code = strip_comment(ligne, lang)
         if not code.strip():
@@ -415,8 +434,15 @@ def analyser_fichier(chemin):
         for rid, langs, rx, loop, grav, cat, msg, fix in COMPILED:
             if lang not in langs or rid in hits:
                 continue
-            if loop and prof[i] == 0:
-                continue
+            if loop and (prof[i] == 0 or i in entetes):
+                continue  # l'itérable d'un `for` est évalué une seule fois : ce n'est pas le corps de la boucle
+            if loop and lang == "python":
+                comp = re.search(r"\bfor\s+\w+(?:\s*,\s*\w+)*\s+in\s", code)
+                if comp and prof[i] == 1 and re.search(r"[\[({]\s*\S.*\bfor\s", code):
+                    itere = re.match(r"(.*?)(\s+if\s|[\])}]\s*$|$)", code[comp.end():])
+                    hors_iterable = code[:comp.start()] + " " + code[comp.end() + (itere.end(1) if itere else 0):]
+                    if not rx.search(hors_iterable):
+                        continue  # la requête n'est que dans l'itérable de la compréhension : évaluée une fois
             if rx.search(code):
                 hits[rid] = (grav, cat, msg, fix)
         if "LIN-SEARCH" in hits and ensembles and recherche_sur_ensemble(code, ensembles):
