@@ -123,8 +123,9 @@ Pourquoi ça consomme (complexité avant → après) · Avant · Après · Statu
 - **Sobriété de l'analyse elle-même** : scanner d'abord, ne lire que les fichiers et fiches
   utiles, ne pas relire tout le dépôt. Une analyse d'éco-conception doit être frugale en tokens.
 
-Si rien de significatif n'est trouvé, dis-le clairement et ne fabrique pas de constat :
-un rapport honnête vaut mieux qu'une liste de micro-optimisations inutiles.
+Si rien de significatif n'est trouvé (aucun 🔴 ni 🟠), dis « déjà sobre » en 3 lignes maximum, sans
+lister de micro-optimisation 🟢 ni de variante « possible mais non appliquée » : un rapport honnête vaut
+mieux qu'une liste de micro-optimisations inutiles.
 
 ## Règles de conduite
 
