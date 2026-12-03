@@ -2,7 +2,7 @@
 name: greenskill-mesurer
 description: Mesure et chiffre le gain d'une optimisation d'éco-conception (requêtes, temps CPU, mémoire, énergie RAPL) en comparant la version avant et après. À utiliser après /greenskill-analyser, quand on demande « mesure le gain », « prouve que c'est plus sobre », ou via /greenskill-mesurer.
 argument-hint: "[fichier ou fonction corrigé] [--n 5]"
-allowed-tools: Read, Grep, Glob, Bash(python3:*)
+allowed-tools: Read, Grep, Glob
 ---
 
 # GreenSkill : mesurer le gain avant/après
@@ -30,7 +30,12 @@ un tableau avant/après chiffré, honnête, reproductible. Il complète `greensk
    `python3 <dossier_du_skill>/scripts/greenmesure.py --avant "<cmd avant>" --apres "<cmd après>" -n 5`
    Il exécute chaque version dans un processus neuf (1 chauffe + n mesures, médiane) et
    rapporte temps réel, temps CPU, pic mémoire et énergie CPU (RAPL) si la machine l'expose.
-   Ajouter `--markdown mesure.md` pour garder le tableau. Si le script est absent, mesurer
+   Ajouter `--markdown mesure.md` pour garder le tableau et `--json mesure.json` pour les
+   **séries brutes** (chaque exécution, ordre de passage, versions, machine, commit) : les chiffres
+   restent recalculables et auditables. L'ordre avant/après est alterné à chaque répétition.
+   **Sécurité** : `greenmesure.py` exécute les commandes données. Montre-les à l'utilisateur et
+   obtiens son accord avant de lancer du code du projet ; le script retire les variables d'environnement
+   sensibles, borne durée, mémoire, taille des fichiers écrits et volume de sortie (voir `--help`). Si le script est absent, mesurer
    avec les outils du langage (`timeit`, BenchmarkDotNet, JMH, `console.time`…).
 5. **Compter les requêtes** quand le constat porte sur la BDD ou le réseau (c'est souvent le
    chiffre le plus parlant) :
@@ -40,7 +45,17 @@ un tableau avant/après chiffré, honnête, reproductible. Il complète `greensk
    - EF Core : `LogTo` ou un `DbCommandInterceptor` qui compte.
    - Hibernate : `hibernate.generate_statistics=true` → `getPrepareStatementCount()`.
    - Node/Prisma : `$on('query', ...)` ; HTTP : compter les appels d'un mock (`nock`, `msw`).
-6. **Rapporter** :
+6. **Décider** (règle obligatoire, appliquée correction par correction) :
+   | Résultat de la mesure | Décision par défaut |
+   |---|---|
+   | Sorties différentes entre avant et après | **Annuler** la correction : elle change le comportement. |
+   | Gain établi sur l'indicateur principal (≥ 5 % et supérieur à la dispersion mesurée), sans dégradation forte ailleurs | **Garder**. |
+   | Pas de gain, ou gain inférieur à la dispersion | **Annuler** la correction, sauf gain théorique fort (ex. n requêtes → 1) non mesurable ici : la garder marquée « non prouvé » et proposer la mesure en conditions réelles. |
+   | Indicateur principal dégradé | **Annuler** uniquement cette correction (les autres restent). |
+   | Gain principal mais dégradation forte d'un autre indicateur (ex. mémoire +50 %) | **Demander** à l'utilisateur en montrant le compromis chiffré ; par défaut, annuler. |
+   | Mesure impossible (erreur, outil absent) | Statut « non mesuré » ; garder seulement si l'équivalence est vérifiée et le gain théorique fort. |
+   Le rapport garde toujours le verdict exact, même pour une correction annulée.
+7. **Rapporter** :
 
 ```
 ### 📏 Mesure — <cible>

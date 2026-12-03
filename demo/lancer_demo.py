@@ -35,7 +35,7 @@ def main():
     subprocess.run([PY, os.path.join(ICI, "preparer_donnees.py"), "--db", db], check=True)
 
     etape("2. Scanner GreenSkill sur la version d'origine")
-    subprocess.run([PY, os.path.join(RACINE, "greenskill-analyser", "scripts", "greenscan.py"),
+    subprocess.run([PY, os.path.join(RACINE, "skills", "greenskill-analyser", "scripts", "greenscan.py"),
                     os.path.join(ICI, "avant"), "--min-gravite", "moyenne"])
 
     etape("3. Exécution des deux versions")
@@ -52,7 +52,7 @@ def main():
 
     etape("4. Mesure (médiane de 3 exécutions)")
     cmd = lambda v: f'"{PY}" "{os.path.join(ICI, v, "gestion_locative.py")}" --db "{db}" --sortie "{os.path.join(tmp, v)}"'
-    subprocess.run([PY, os.path.join(RACINE, "greenskill-mesurer", "scripts", "greenmesure.py"),
+    subprocess.run([PY, os.path.join(RACINE, "skills", "greenskill-mesurer", "scripts", "greenmesure.py"),
                     "--avant", cmd("avant"), "--apres", cmd("apres"), "-n", "3"])
     etape("5. Énergie et CO₂ estimés (CodeCarbon, optionnel)")
     try:
