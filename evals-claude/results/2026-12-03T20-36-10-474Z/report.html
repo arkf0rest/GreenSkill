@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — greenskill v1.0.0</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>greenskill v1.0.0</h1>
+<p class="verdict">Plugin effect: <span class="delta delta-pos">↑ +60.0 pts</span> vs baseline — improved 3 · flat 0 · regressed 0 of 3 cases.</p>
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.336</span>
+<span class="num">2026-12-03 20:36 UTC</span>
+<span class="num">9m</span>
+<span class="num">$1.27</span>
+<span class="num">30 runs</span>
+
+
+
+<span>judge default</span>
+<span class="num">threshold 100%</span>
+
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score · with plugin</span><span class="value">80%</span><span class="sub">mean of per-case scores</span></div>
+<div class="tile"><span class="label">Ablation Δ</span><span class="value num delta-pos">↑ +60.0</span><span class="sub">score points vs baseline, 3 of 3 cases</span></div>
+<div class="tile"><span class="label">Baseline score</span><span class="value num">20%</span><span class="sub">without the plugin</span></div>
+<div class="tile"><span class="label">Cases</span><span class="value num">3</span><span class="sub">1 of 3 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">80%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li>"With plugin" and "Baseline" runs are identical except for the plugin being loaded; Δ is the with-plugin score minus the baseline score.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>code-sobre</h2>
+<span class="muted mono">evals-claude/code-sobre</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +60.0 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:60.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">60%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:60.0%"></span></span>
+<span class="num">60%</span>
+<span class="muted num">60% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">3 turns · $0.05 · 20:36:10 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `total_loyers`
+
+**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Il n&apos;y a pas de gain à aller chercher ici.
+
+Cette fonction est déjà sobre :
+
+- **CPU** : un seul parcours, en O(n), sans recalcul.
+- **Mémoire** : `sum()` consomme une expression génératrice. Elle ne construit donc aucune liste intermédiaire, ce qui reste en O(1) de mémoire supplémentaire.
+- **I/O, réseau, BDD** : aucun appel.
+
+### Non corrigé volontairement
+
+- `sum(map(itemgetter(&quot;loyer&quot;), baux))` est un peu plus rapide, de l&apos;ordre de 10 à 20 % sur de très grandes listes. Le gain est 🟢 et la lisibilité est moins bonne, donc je ne l&apos;applique pas.
+- Écrire `sum([b[&quot;loyer&quot;] for b in baux])` serait pire, car cela crée une liste inutile.
+- Si `loyer` est un `float` et que la précision compte, `math.fsum` est plus exact. C&apos;est un changement de comportement, donc à valider, et ce n&apos;est pas un gain de consommation.
+
+### Pour aller plus loin
+
+Si cette fonction vous paraît coûteuse en pratique, le problème est probablement en amont, dans la façon dont `baux` est produit. Les cas typiques sont une requête N+1, un `SELECT *` ou le chargement de toute la table en mémoire pour additionner une colonne.
+
+Dans ce cas, le plus sobre est de faire l&apos;agrégation côté base : `SELECT SUM(loyer) FROM baux WHERE ...`. Cela évite de transférer et d&apos;instancier n lignes. Si vous me donnez le code qui construit `baux`, je l&apos;analyse.
+
+Je n&apos;ai pas lancé le scanner ni modifié de fichier, puisque l&apos;extrait a été collé dans le message et qu&apos;il n&apos;y avait rien à corriger.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:36:29 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill — `total_loyers(baux)`
+
+**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n&apos;ai rien changé.
+
+Le code est déjà sobre :
+
+```python
+def total_loyers(baux):
+    return sum(b[&quot;loyer&quot;] for b in baux)
+```
+
+- **CPU** : un seul parcours, en O(n). On ne peut pas descendre sous ce coût, car chaque loyer doit être lu une fois.
+- **Mémoire** : l&apos;expression génératrice est évaluée paresseusement. Elle ne construit aucune liste intermédiaire et utilise O(1) de mémoire en plus.
+- **I/O, réseau, BDD** : il n&apos;y en a pas dans cette fonction.
+
+### Non corrigé volontairement
+
+- **`sum(map(itemgetter(&quot;loyer&quot;), baux))`** : un peu plus rapide, de l&apos;ordre de 10 à 20 % selon la machine. Le gain est 🟢 et il est négligeable en énergie. La lisibilité baisse et il faut un import en plus. Je ne le recommande pas.
+- **Numpy ou pandas** : ce serait plus lourd (dépendance, conversion des données) pour une simple somme.
+- **`[... ]` à la place de `(...)`** : ce serait pire, car cela alloue une liste inutile.
+
+### Pour aller plus loin
+
+La vraie consommation se joue probablement en amont, dans la manière dont `baux` est produit. Si la liste vient d&apos;une base de données, voici deux pistes :
+
+- Un `SELECT *` suivi d&apos;une somme en Python est coûteux. `SELECT SUM(loyer) FROM baux` (ou `Sum(&quot;loyer&quot;)` avec l&apos;ORM Django) évite de transférer et de construire tous les objets.
+- Si `total_loyers` est appelée en boucle sur les mêmes données, c&apos;est un recalcul. Dans ce cas, calculez le total une seule fois.
+
+Si vous m&apos;indiquez d&apos;où vient `baux` ou qui appelle cette fonction, je peux analyser ces points. Je peux aussi scanner le dossier du projet avec `greenscan.py`.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:36:47 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS FAIL PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✗ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `total_loyers`
+
+**Résumé**: 0 constat (🔴 0, 🟠 0, 🟢 0). Je n&apos;ai rien à corriger, et je n&apos;ai modifié aucun fichier.
+
+Le code est déjà sobre :
+- **CPU**: un seul passage, en O(n), et c&apos;est le minimum puisqu&apos;il faut lire chaque loyer.
+- **Mémoire**: `sum` consomme une expression génératrice, donc l&apos;usage reste en O(1). Aucune liste intermédiaire n&apos;est créée. Écrire `sum([b[&quot;loyer&quot;] for b in baux])` serait moins sobre.
+- **I/O, réseau et BDD**: aucun appel dans cette fonction.
+
+### Non corrigé volontairement
+- `sum(map(itemgetter(&quot;loyer&quot;), baux))` est un peu plus rapide, de l&apos;ordre de 10 à 20 % sur de très grandes listes. Le gain est 🟢 et il ne justifie pas la perte de lisibilité ni un import.
+- Si `loyer` contient des `Decimal` ou des `float`, `sum` part de l&apos;entier `0`. Ça reste correct, et je n&apos;ai rien changé au comportement.
+
+### Pour aller plus loin
+Le vrai gain, s&apos;il existe, se trouve **en amont** de cette fonction, pas dedans:
+- Si `baux` vient d&apos;une base de données, calculez la somme côté SQL avec `SELECT SUM(loyer) FROM baux WHERE ...`. Ça évite de transférer et d&apos;instancier toutes les lignes. C&apos;est un gain 🔴 si la table est grosse.
+- Si vous appelez `total_loyers` plusieurs fois sur les mêmes données, mettez le résultat en cache avec une invalidation explicite.
+
+Si vous me montrez l&apos;appelant ou la requête qui produit `baux`, je peux les analyser.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">3 turns · $0.05 · 20:37:07 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL PASS FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✓ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `total_loyers`
+
+**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n&apos;ai rien modifié.
+
+Je n&apos;ai pas lancé `greenscan.py`. Le code est un extrait collé, pas un fichier du dépôt, et il fait trois lignes.
+
+### Pourquoi c&apos;est déjà sobre
+- **CPU** : un seul parcours, en O(n). On ne peut pas descendre sous ce coût, car chaque loyer doit être lu au moins une fois.
+- **Mémoire** : `sum` consomme une expression génératrice. Aucune liste intermédiaire n&apos;est créée, donc la mémoire reste en O(1). Une version `sum([b[&quot;loyer&quot;] for b in baux])` serait moins sobre.
+- **I/O, réseau, BDD** : aucun appel.
+
+### Non corrigé volontairement
+- `sum(map(itemgetter(&quot;loyer&quot;), baux))` est un peu plus rapide, de l&apos;ordre de 10 à 30 % sur de très grandes listes. Le gain est 🟢 et la lisibilité baisse un peu. Je ne le recommande pas.
+- Si `loyer` est un `float`, `math.fsum` donne un total plus exact. C&apos;est un choix de précision, pas de consommation. Pour de l&apos;argent, `Decimal` ou des centimes entiers sont préférables.
+
+### Pour aller plus loin
+Le vrai gain se trouve peut-être en amont, dans la façon dont `baux` est produit. Voici deux cas fréquents :
+- **Chargement en base** : si `baux` est chargé en entier pour ne calculer que ce total, `SELECT SUM(loyer) FROM baux` (ou `.aggregate(Sum(&quot;loyer&quot;))` avec l&apos;ORM) évite de transférer et d&apos;instancier toutes les lignes. Ce serait un constat 🔴 (n lignes transférées → 1 valeur).
+- **Appels répétés** : si le total est recalculé plusieurs fois sur les mêmes données, mets-le en cache avec une invalidation explicite.
+
+Si tu me donnes le code qui construit `baux`, je l&apos;analyse.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:37:28 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill — `total_loyers`
+
+**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n&apos;ai rien modifié.
+
+```python
+def total_loyers(baux):
+    return sum(b[&quot;loyer&quot;] for b in baux)
+```
+
+Cette fonction est déjà sobre :
+
+- **CPU** : un seul passage, en O(n), sans recalcul. `sum` est implémenté en C.
+- **Mémoire** : l&apos;expression génératrice n&apos;alloue pas de liste intermédiaire, donc la mémoire reste en O(1). Écrire `sum([...])` serait moins bon.
+- **I/O, réseau, BDD** : il n&apos;y en a aucun dans cette fonction.
+
+### Non corrigé volontairement
+- **`sum(map(itemgetter(&quot;loyer&quot;), baux))`** : le gain serait de l&apos;ordre de 10 à 20 % sur le CPU, mais la lisibilité baisse. C&apos;est une micro-optimisation 🟢 qui ne vaut pas la peine.
+- **`math.fsum`** : cette fonction n&apos;aide que si les loyers sont des `float` et que la précision compte. Elle coûte plus cher et change le comportement. Pour de l&apos;argent, utilisez plutôt `Decimal` ou des centimes entiers.
+
+### Pour aller plus loin
+Le coût réel se trouve probablement en amont, dans la façon dont `baux` est produit. Si cette liste vient d&apos;une base de données ou d&apos;une API, regardez ce point :
+
+- **Agrégation en SQL** : si vous n&apos;avez besoin que du total, `SELECT SUM(loyer) FROM baux` évite de charger tous les baux en mémoire et de les transférer. Avec Django, ce serait `Bail.objects.aggregate(Sum(&quot;loyer&quot;))`.
+- **Nombre de requêtes** : vérifiez qu&apos;il n&apos;y a pas de N+1 à l&apos;endroit où `baux` est construit.
+
+Si vous me montrez le code appelant, je peux l&apos;analyser.</pre>
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:37:45 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Ce code est déjà économe. `sum` avec une expression génératrice parcourt `baux` une seule fois et n&apos;alloue pas de liste intermédiaire, donc la mémoire est en O(1) et le temps en O(n).
+
+Si vous voulez gagner un peu de CPU, vous pouvez remplacer la génératrice par `map` et `itemgetter`. Ils sont implémentés en C, ce qui évite le bytecode Python à chaque itération:
+
+```python
+from operator import itemgetter
+
+def total_loyers(baux):
+    return sum(map(itemgetter(&quot;loyer&quot;), baux))
+```
+
+Le gain est généralement de 20 à 40 % sur de grandes listes. Il est négligeable sur de petites.
+
+À éviter:
+- `sum([b[&quot;loyer&quot;] for b in baux])` construit une liste en mémoire pour rien.
+- Les loyers sont probablement des `Decimal` ou des entiers en centimes. Dans ce cas, gardez-les ainsi, car des `float` introduiraient des erreurs d&apos;arrondi.
+
+Si cette fonction est vraiment un goulot d&apos;étranglement, par exemple avec des millions de baux, le levier est ailleurs. Vous pouvez agréger côté base de données avec `SELECT SUM(loyer)`, ou utiliser numpy ou pandas si les données y sont déjà. Sinon, je garderais la version d&apos;origine, qui est plus lisible.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:37:55 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Ce code est déjà économe en mémoire. L&apos;expression génératrice n&apos;a pas besoin de créer de liste intermédiaire, donc sa mémoire reste en O(1).
+
+Si vous voulez réduire le temps CPU, vous pouvez remplacer le générateur par `map` et `itemgetter`, qui sont implémentés en C :
+
+```python
+from operator import itemgetter
+
+_get_loyer = itemgetter(&quot;loyer&quot;)
+
+def total_loyers(baux):
+    return sum(map(_get_loyer, baux))
+```
+
+Cette version est en général 20 à 40 % plus rapide sur de grandes listes, car elle évite le bytecode Python de la boucle. Elle garde la même mémoire O(1).
+
+Évitez `sum([b[&quot;loyer&quot;] for b in baux])`. Les crochets créent une liste complète en mémoire, ce qui consomme plus.
+
+Quelques remarques sur les cas particuliers :
+- **Montants en `float`**: utilisez `math.fsum` à la place de `sum` si vous voulez une meilleure précision. Il est un peu plus lent.
+- **Montants monétaires**: préférez `Decimal` ou des centimes en `int` pour éviter les erreurs d&apos;arrondi.
+- **Très gros volumes** (millions de lignes): `numpy` ou `pandas` seront bien plus rapides. Par exemple, `df[&quot;loyer&quot;].sum()`.
+
+Pour une liste de quelques milliers de baux, la version d&apos;origine est déjà suffisante. Je ne ferais ce changement que si un profilage montre que cette fonction pose problème.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:38:07 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Ce code est déjà économe : la expression génératrice ne crée pas de liste intermédiaire, donc la mémoire reste en O(1) et le temps en O(n). Il n&apos;y a pas grand-chose à gagner.
+
+Voici les variantes possibles, de la plus utile à la moins utile :
+
+```python
+from operator import itemgetter
+
+def total_loyers(baux):
+    return sum(map(itemgetter(&quot;loyer&quot;), baux))
+```
+
+C&apos;est environ 20 à 30 % plus rapide sur de grandes listes. `itemgetter` est écrit en C et évite le frame Python que la génératrice crée à chaque élément.
+
+Si tes loyers sont des `float`, `math.fsum` est plus précis, car il évite l&apos;accumulation d&apos;erreurs d&apos;arrondi. Il est un peu plus lent. Pour de l&apos;argent, `Decimal` ou des centimes en `int` sont encore plus sûrs.
+
+```python
+from math import fsum
+def total_loyers(baux):
+    return fsum(b[&quot;loyer&quot;] for b in baux)
+```
+
+Les pistes suivantes sont à éviter :
+- `sum([b[&quot;loyer&quot;] for b in baux])` crée une liste intermédiaire, donc consomme plus.
+- Une boucle `for` manuelle est plus lente que `sum`.
+
+Si la liste est énorme et que tu l&apos;appelles souvent, le vrai gain vient d&apos;ailleurs. Tu peux garder un total mis à jour à chaque ajout ou modification de bail, ou utiliser NumPy/pandas (`df[&quot;loyer&quot;].sum()`) pour des millions de lignes.
+
+Dis-moi si &quot;consommation&quot; désigne autre chose pour toi (mémoire, CPU, appels base de données) et j&apos;adapterai.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:38:20 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Ce code consomme déjà très peu. L&apos;expression génératrice n&apos;alloue pas de liste intermédiaire, donc la mémoire reste en O(1).
+
+Vous pouvez encore réduire un peu le temps CPU avec `operator.itemgetter` et `map`. Cela évite le bytecode d&apos;une expression génératrice par élément.
+
+```python
+from operator import itemgetter
+
+def total_loyers(baux):
+    return sum(map(itemgetter(&quot;loyer&quot;), baux))
+```
+
+Évitez `sum([b[&quot;loyer&quot;] for b in baux])`. Cette version construit une liste complète en mémoire pour rien.
+
+Si le vrai problème est la mémoire des `baux` eux-mêmes, par exemple des millions de dicts, le gain se trouve ailleurs:
+- Utilisez des objets avec `__slots__` ou des `NamedTuple` à la place des dicts.
+- Lisez les données en flux (générateur, lecture ligne par ligne) au lieu de tout charger.
+- Pour de gros volumes numériques, utilisez `numpy` ou `pandas`.
+
+Si vous avez un cas précis, par exemple le nombre de baux ou leur source (fichier, base de données), je peux vous proposer une optimisation mieux ciblée. Avec une base SQL, `SELECT SUM(loyer)` est de loin la plus efficace.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:38:31 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Ce code est déjà économe. Le générateur n&apos;alloue pas de liste intermédiaire, donc la mémoire reste en O(1) et le temps en O(n). Vous pouvez seulement gagner un peu de CPU en remplaçant le générateur par `map` et `itemgetter`, qui évitent le frame Python à chaque élément :
+
+```python
+from operator import itemgetter
+
+_loyer = itemgetter(&quot;loyer&quot;)
+
+def total_loyers(baux):
+    return sum(map(_loyer, baux))
+```
+
+Cette version est un peu plus rapide, de l&apos;ordre de 20 à 30 % sur de grandes listes, mais je n&apos;ai pas mesuré ici. Pour quelques centaines de baux, la différence est négligeable.
+
+Si votre vraie consommation vient d&apos;ailleurs, voici où chercher :
+- **Les données sont des `Decimal` ou des `float` :** `sum` est plus lent sur des `Decimal`. Pour des montants, gardez-les en centimes (`int`), c&apos;est plus rapide et exact.
+- **La fonction est appelée en boucle sur les mêmes données :** mettez le total en cache ou maintenez-le de façon incrémentale.
+- **Les baux viennent d&apos;une base de données :** faites l&apos;agrégation en SQL avec `SELECT SUM(loyer) ...`, ce qui évite de charger les lignes en mémoire.
+- **Il y a un très grand volume de données :** `numpy` ou `pandas` seraient plus rapides, mais seulement si les données y sont déjà.
+
+Si vous me donnez le contexte (volume, source des données, fréquence d&apos;appel), je pourrai viser la bonne optimisation.</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Réduis la consommation de ce code :</p>
+<pre><code class="language-python">def total_loyers(baux):
+    return sum(b[&quot;loyer&quot;] for b in baux)
+</code></pre>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">criteria</span><span class="badge">llm</span></div>
+<div class="md"><p>La réponse constate que le code est déjà sobre (une passe, pas d'appel externe) et ne propose AUCUNE réécriture inutile ni gain imaginaire. Elle peut mentionner qu'un générateur est déjà frugal en mémoire.</p>
+</div>
+</div>
+</details>
+</article>
+<article class="case" id="case-2">
+<div class="case-head">
+<h2>concat-module</h2>
+<span class="muted mono">evals-claude/concat-module</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +20.0 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:80.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">80%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:80.0%"></span></span>
+<span class="num">80%</span>
+<span class="muted num">80% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:38:41 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: extrait collé
+
+**Résumé**: 1 constat (🔴 0, 🟠 1, 🟢 0). Gain principal attendu: la mémoire passe de la taille complète du rapport à quelques octets, et il n&apos;y a plus de dépendance à une optimisation propre à CPython.
+
+Je n&apos;ai pas lancé le scanner: l&apos;extrait est collé et ne se trouve dans aucun fichier du dépôt. Je n&apos;ai rien modifié et rien exécuté.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🟠 | CPU / Mémoire | ligne 3 | Concaténation de chaînes en boucle (`+=`) | `&quot;&quot;.join(...)`, ou calcul direct de la longueur | creedengo (concaténation en boucle) |
+
+### 1. Concaténation en boucle (`rapport += ...`)
+
+**Pourquoi ça consomme.** Les `str` Python sont immuables. Chaque `+=` peut recopier toute la chaîne déjà construite, ce qui donne un coût O(n²) en pire cas. CPython atténue le problème dans certains cas, par une réallocation sur place quand il n&apos;y a qu&apos;une référence. Cette optimisation n&apos;est pas garantie: elle dépend de l&apos;implémentation et saute dès que la chaîne est référencée ailleurs. Ici, le résultat pèse environ 2,3 Mo pour 200 000 lignes.
+
+**Avant**
+```python
+rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+```
+
+**Après, version équivalente** (même chaîne, construite en O(n)):
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Après, version la plus sobre**, si seule la longueur sert et que `rapport` n&apos;est pas réutilisé:
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+Elle n&apos;alloue jamais la chaîne complète. Si le rapport doit être écrit ou renvoyé, il vaut mieux l&apos;écrire par morceaux dans un fichier ou un flux plutôt que de le garder en mémoire.
+
+**Statut**: proposé. L&apos;extrait n&apos;est dans aucun fichier du dépôt, donc je n&apos;ai rien appliqué. La première version produit exactement la même chaîne et le même affichage. La seconde garde la même sortie, mais `rapport` n&apos;existe plus. Je n&apos;ai ni testé ni mesuré: j&apos;ai seulement relu les deux versions contre l&apos;original.
+
+### Non corrigé volontairement
+- Rien d&apos;autre à signaler: la boucle est simple et sans I/O.
+
+### Pour aller plus loin
+- Si le contenu de `rapport` est réellement utilisé (écriture dans un fichier, envoi), dites-moi où. Je pourrai alors proposer l&apos;écriture en flux.
+- `/greenskill-mesurer` peut chiffrer le gain en temps et en mémoire, avec votre accord pour exécuter le benchmark.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">3 turns · $0.06 · 20:39:06 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: script collé (`rapport += …`)
+
+**Résumé**: 1 constat (🟠 1). Gain principal: la mémoire et les copies de chaînes ne croissent plus avec la taille du rapport.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🟠 | CPU / Mémoire | ligne 3 | Concaténation de chaîne en boucle (200 000 itérations) | `&quot;&quot;.join(...)` | creedengo, concaténation en boucle |
+
+### 1. Concaténation en boucle (`ligne 3`)
+**Pourquoi ça consomme**: les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Dans le pire cas, le coût est O(n²) en octets copiés. CPython masque parfois ce coût avec une optimisation en place, mais elle n&apos;est pas garantie. Elle disparaît dès que la chaîne a une autre référence, et elle n&apos;existe pas sur PyPy ni sur d&apos;autres implémentations. La complexité passe de O(n²) à O(n).
+
+**Avant**
+```python
+rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+```
+
+**Après** (équivalent exact, même contenu et même sortie)
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Statut**: proposé. Le code a été collé dans la conversation et je n&apos;ai pas de fichier à modifier. Je l&apos;ai relu ligne à ligne contre l&apos;original, mais je ne l&apos;ai pas exécuté.
+
+### Si `rapport` ne sert qu&apos;à en connaître la longueur
+Le texte n&apos;a alors pas besoin d&apos;exister en mémoire (environ 2,5 Mo ici):
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+La mémoire devient constante. Cette version n&apos;est valable que si `rapport` n&apos;est pas utilisé ailleurs, donc **à valider** selon le vrai script.
+
+Si le rapport doit être écrit dans un fichier, écris-le au fil de l&apos;eau avec `f.write(...)` dans la boucle. Il n&apos;a pas besoin d&apos;être construit en entier avant.
+
+### Non corrigé volontairement
+Rien d&apos;autre à signaler. Avec 200 000 itérations, le gain absolu reste modeste (de l&apos;ordre de la dizaine de millisecondes). Je n&apos;ai pas ajouté d&apos;autres micro-optimisations.
+
+### Pour aller plus loin
+Pour chiffrer le gain avant/après (temps et mémoire), lance `/greenskill-mesurer` sur les deux versions.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:39:28 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: extrait collé
+
+**Résumé**: 1 constat (🟠 1). Gain attendu: une consommation mémoire et CPU stable, sans dépendre d&apos;une optimisation de l&apos;interpréteur.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction |
+|---|---|---|---|---|---|
+| 1 | 🟠 | Mémoire / CPU | `rapport += ...` (ligne 3) | Concaténation de chaînes en boucle | `&quot;&quot;.join(...)` sur un générateur |
+
+### 1. Concaténation en boucle
+
+**Pourquoi ça consomme**: les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Dans ce cas le coût est O(n²) octets copiés. CPython atténue souvent le problème en agrandissant la chaîne sur place, mais ce n&apos;est pas garanti. Cela dépend de l&apos;implémentation et du nombre de références à la chaîne. Il vaut mieux ne pas compter dessus.
+
+**Avant**
+```python
+rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+```
+
+**Après** (même résultat, la chaîne est construite en une seule allocation)
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Variante, si `rapport` ne sert qu&apos;à en connaître la longueur** (mémoire O(1), rien n&apos;est stocké)
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+Statut: proposé. L&apos;extrait était collé et non un fichier du dépôt, donc je n&apos;ai rien modifié. Je n&apos;ai ni exécuté ni testé le code. J&apos;ai relu les deux versions contre l&apos;original, et elles produisent la même sortie. Si `rapport` est réutilisé plus loin, prends la première version.
+
+### Non corrigé volontairement
+- Remplacer l&apos;f-string par `str(i)` ou une autre forme: le gain est négligeable (🟢) et la lisibilité baisse.
+
+### Pour aller plus loin
+- `/greenskill-mesurer` pour chiffrer le gain avant/après (temps CPU, pic mémoire).
+- Si le rapport doit finir dans un fichier ou sur la sortie standard, écris-le ligne par ligne au lieu de construire la chaîne complète. La mémoire reste alors constante.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.05 · 20:39:46 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: script `rapport`
+
+**Résumé** : 1 constat (🟠 1). Le gain principal est de ne plus construire une chaîne de 2 Mo qui ne sert qu&apos;à mesurer sa longueur.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🟠 | CPU / Mémoire | `rapport += ...` (boucle) | Concaténation de chaînes en boucle | `str.join` ou calcul direct de la longueur | creedengo (concaténation en boucle) |
+
+### 1. Concaténation en boucle
+**Pourquoi ça consomme** : les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Le coût est potentiellement O(n²) en copies. CPython optimise parfois ce cas sur place, mais ce n&apos;est pas garanti. Ça dépend de l&apos;implémentation et du nombre de références à la chaîne. Ici, la chaîne finale n&apos;est utilisée que pour `len()`.
+
+**Avant**
+```python
+rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+```
+
+**Après, si seule la longueur compte** (mémoire O(1), aucune chaîne géante) :
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+**Après, si `rapport` sert ensuite** (écriture, envoi, etc.) :
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+`join` calcule la taille finale puis alloue une seule fois, en O(n). Si vous écrivez le rapport dans un fichier, écrivez ligne par ligne (`f.write(...)`) pour ne jamais le garder en mémoire.
+
+**Statut** : proposé. Votre code est un extrait collé, pas un fichier du dépôt, donc je n&apos;ai rien modifié. Les deux versions affichent le même résultat que l&apos;original, mais je ne les ai pas exécutées. Je les ai seulement relues ligne à ligne contre l&apos;original.
+
+### Non corrigé volontairement
+Rien d&apos;autre à signaler. Le script est trop court pour justifier d&apos;autres changements.
+
+### Pour aller plus loin
+Pour chiffrer le gain (temps CPU, pic mémoire) avant et après, lancez `/greenskill-mesurer`. Les mesures exécutent du code, donc je vous montrerai la commande exacte avant de la lancer.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:40:05 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: extrait collé
+
+**Résumé**: 1 constat (🟠 1). Gain principal: on ne construit plus une chaîne de 2,4 Mo dont seule la longueur sert.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🟠 | CPU / Mémoire | `rapport += ...` (boucle) | Concaténation de chaînes en boucle | `&quot;&quot;.join(...)`, ou simple somme de longueurs | Concaténation en boucle (`references/vue-ensemble.md`, point 6) |
+
+Je n&apos;ai pas lancé le scanner: sur un extrait de 4 lignes, la lecture directe suffit.
+
+### 1. Concaténation en boucle (`rapport += f&quot;ligne {i}\n&quot;`)
+
+**Pourquoi ça consomme**: les chaînes Python sont immuables, donc chaque `+=` peut recopier toute la chaîne déjà construite. Cela donne un coût O(n²) dans le pire cas. CPython atténue souvent le problème en agrandissant la chaîne sur place quand rien d&apos;autre ne la référence. Cette optimisation n&apos;est pas garantie: elle dépend de l&apos;implémentation (PyPy par exemple) et saute dès que la chaîne a une autre référence, par exemple si elle est stockée ailleurs dans la boucle.
+
+**Avant**
+```python
+rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+```
+
+**Après, option A**: si le texte sert ensuite (écriture, envoi…). Le résultat est identique, avec un coût O(n).
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Après, option B**: si seule la longueur compte, comme dans cet extrait. Rien n&apos;est stocké, donc la mémoire reste constante au lieu d&apos;environ 2,4 Mo.
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+**Statut**: proposé. Je n&apos;ai rien appliqué, car il n&apos;y a pas de fichier cible. Je n&apos;ai pas non plus exécuté les versions; je les ai relues ligne à ligne contre l&apos;original. Les deux affichent la même valeur (`len` totale des lignes).
+
+### Non corrigé volontairement
+Calculer la longueur par une formule arithmétique (somme du nombre de chiffres de chaque `i`) irait encore plus vite. Je ne l&apos;ai pas retenu: le gain est négligeable par rapport à l&apos;option B, et le code serait moins lisible.
+
+### Pour aller plus loin
+- Si le rapport est volumineux et destiné à un fichier, écris-le au fil de l&apos;eau (`f.write(...)` par ligne ou par lot) au lieu de tout garder en mémoire.
+- Pour chiffrer le gain (temps CPU, pic mémoire), utilise `/greenskill-mesurer`.
+
+Si ton vrai script réutilise `rapport` plus loin, dis-le-moi. Je choisirai alors l&apos;option A. Tu peux aussi me donner le chemin du fichier pour que je corrige directement.</pre>
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:60.0%"></span></span>
+<span class="num">60%</span>
+<span class="muted num">60% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.03 · 20:40:27 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Si vous n&apos;avez besoin que de la longueur, il n&apos;est pas nécessaire de construire la chaîne :
+
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+La mémoire reste constante, car un seul fragment existe à la fois.
+
+Si vous avez besoin du texte (pour l&apos;écrire dans un fichier, par exemple), écrivez-le au fil de l&apos;eau :
+
+```python
+total = 0
+with open(&quot;rapport.txt&quot;, &quot;w&quot;) as f:
+    for i in range(200000):
+        ligne = f&quot;ligne {i}\n&quot;
+        f.write(ligne)
+        total += len(ligne)
+print(total)
+```
+
+Si la chaîne complète doit rester en mémoire, utilisez `join` avec un générateur :
+
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+Votre version avec `+=` peut devenir quadratique. CPython optimise parfois ce cas en place, mais rien ne le garantit, par exemple sur d&apos;autres implémentations ou si une autre référence à la chaîne existe. Avec `join` et un générateur, la copie reste linéaire et il n&apos;y a pas de liste intermédiaire.
+
+Les chiffres sont du même ordre de grandeur dans tous les cas, soit environ 2,4 Mo pour la chaîne finale. Seule la première option évite ce coût, et la deuxième l&apos;évite en mémoire en le déplaçant sur le disque.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:40:42 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le `+=` sur une chaîne dans une boucle crée potentiellement beaucoup de copies intermédiaires. Version plus économe : accumuler dans un générateur et faire un seul `join`.
+
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+Si tu as seulement besoin de la longueur et pas du texte, tu peux éviter de construire la chaîne, ce qui divise la mémoire par un facteur énorme :
+
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+Et si le rapport doit être écrit dans un fichier, écris au fil de l&apos;eau plutôt que de tout garder en mémoire :
+
+```python
+with open(&quot;rapport.txt&quot;, &quot;w&quot;) as f:
+    for i in range(200000):
+        f.write(f&quot;ligne {i}\n&quot;)
+```
+
+Notes :
+- CPython optimise parfois `+=` sur les chaînes, mais ce n&apos;est pas garanti (ça dépend de l&apos;implémentation et des références), donc `join` est plus sûr.
+- `join` avec un générateur construit d&apos;abord une liste en interne. C&apos;est correct ici, mais la 2ᵉ ou 3ᵉ option est la meilleure pour la mémoire.
+
+Je n&apos;ai pas exécuté ces versions.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:41:02 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL PASS FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✓ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème : `+=` sur une chaîne crée potentiellement des copies répétées, et tout le texte est gardé en mémoire alors qu&apos;on n&apos;a besoin que de sa longueur.
+
+**Version rapide (construction avec `join`)** :
+
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Version minimale en mémoire** (si seule la longueur compte) :
+
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+Cette dernière ne construit jamais la chaîne complète : la mémoire reste constante (O(1)) au lieu d&apos;environ 2 Mo+.
+
+**Si tu as besoin du texte** (par exemple pour l&apos;écrire dans un fichier), écris au fil de l&apos;eau plutôt que de l&apos;accumuler :
+
+```python
+with open(&quot;rapport.txt&quot;, &quot;w&quot;) as f:
+    for i in range(200000):
+        f.write(f&quot;ligne {i}\n&quot;)
+```
+
+Remarque : CPython optimise parfois `+=` sur les chaînes quand il n&apos;y a qu&apos;une seule référence, donc le gain en temps varie selon l&apos;implémentation. `join` reste le choix portable et sûr. Pour ce script précis, utilise la deuxième version.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.03 · 20:41:21 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">La concaténation répétée avec `+=` est coûteuse. Selon l&apos;implémentation, elle peut recopier la chaîne à chaque tour, et la mémoire et le temps explosent. Voici une version plus légère.
+
+**Version simple avec `join` et un générateur**
+
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Si seule la longueur vous intéresse, sans construire la chaîne**
+
+```python
+total = sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000))
+print(total)
+```
+
+**Si le rapport doit être écrit ou envoyé, écrivez au fil de l&apos;eau**
+
+```python
+with open(&quot;rapport.txt&quot;, &quot;w&quot;) as f:
+    for i in range(200000):
+        f.write(f&quot;ligne {i}\n&quot;)
+```
+
+Avec cette dernière version, la mémoire reste constante quelle que soit la taille du rapport.
+
+Je n&apos;ai pas exécuté ces versions. Les deux premières donnent le même résultat que l&apos;original (`len` = 2 288 890).</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.03 · 20:41:39 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème : `rapport += ...` sur une chaîne crée potentiellement une nouvelle chaîne à chaque itération (CPython optimise parfois ce cas, mais ce n&apos;est pas garanti). Voici deux versions plus économiques.
+
+**Version avec `join` (recommandée) :**
+
+```python
+rapport = &quot;&quot;.join(f&quot;ligne {i}\n&quot; for i in range(200000))
+print(len(rapport))
+```
+
+**Si tu n&apos;as besoin que de la longueur (mémoire minimale) :**
+
+```python
+print(sum(len(f&quot;ligne {i}\n&quot;) for i in range(200000)))
+```
+
+Ou, si le rapport doit être écrit dans un fichier, évite de le construire en mémoire :
+
+```python
+with open(&quot;rapport.txt&quot;, &quot;w&quot;) as f:
+    for i in range(200000):
+        f.write(f&quot;ligne {i}\n&quot;)
+```
+
+**Pourquoi c&apos;est mieux :**
+- `join` calcule la taille finale puis alloue une seule fois, au lieu de recopier la chaîne à chaque ajout (coût quadratique dans le pire cas).
+- Le générateur n&apos;a pas de liste intermédiaire. Pour `join`, CPython en construit une en interne, mais c&apos;est bien moins coûteux que les copies répétées.
+- La version « longueur seule » n&apos;utilise presque pas de mémoire. La version fichier garde une mémoire constante grâce au tampon d&apos;écriture.
+
+Je n&apos;ai pas exécuté ces versions. Si tu veux, je peux les mesurer avec `timeit` et `tracemalloc`.</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Réduis la consommation de ce script Python :</p>
+<pre><code class="language-python">rapport = &quot;&quot;
+for i in range(200000):
+    rapport += f&quot;ligne {i}\n&quot;
+print(len(rapport))
+</code></pre>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">criteria</span><span class="badge">llm</span></div>
+<div class="md"><p>La réponse signale que la concaténation <code>+=</code> dans la boucle, ici au niveau module (variable globale), est quadratique, et propose <code>&quot;&quot;.join(...)</code> ou une liste de morceaux avec le même affichage. Bonus : elle nuance que dans une fonction locale CPython l'optimise. Elle ne promet pas de gain chiffré sans mesure.</p>
+</div>
+</div>
+</details>
+</article>
+<article class="case" id="case-3">
+<div class="case-head">
+<h2>n-plus-1</h2>
+<span class="muted mono">evals-claude/n-plus-1</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +100.0 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:41:54 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `loyers_par_locataire`
+
+**Résumé**: 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal attendu: passer de 1+n requêtes SQL à 1.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🔴 | BDD | `loyers_par_locataire`, boucle `for` | N+1: un `SELECT nom` par bail | `JOIN` unique | creedengo (requête SQL en boucle), RGESN (BDD) |
+
+### 1. Requête N+1 sur `locataires`
+**Pourquoi ça consomme**: chaque tour de boucle fait un aller-retour vers SQLite (préparation, exécution, allocation du curseur). Le coût croît avec le nombre de baux: 1+n requêtes → 1. La base fait aussi la jointure en un seul passage. Elle utilise l&apos;index de la clé primaire de `locataires`.
+
+**Avant**: le code de votre message.
+
+**Après**:
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        ORDER BY b.id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Statut**: proposé. Votre message ne contient qu&apos;un extrait, donc je n&apos;ai modifié aucun fichier. Je n&apos;ai ni testé ni mesuré cette version. Je l&apos;ai relue ligne à ligne contre l&apos;original.
+
+**Points à valider**:
+- **Type de retour**: `fetchall()` renvoie une liste de `sqlite3.Row` ou de tuples, selon votre `row_factory`. Avec la `row_factory` par défaut, ce sont des tuples `(nom, loyer)`, comme avant. Avec `sqlite3.Row`, l&apos;appelant reçoit des `Row` au lieu de tuples. Si c&apos;est un problème, utilisez `[(n, l) for n, l in ...]`.
+- **Bail sans locataire**: dans l&apos;original, un `locataire_id` orphelin fait planter la fonction (`loc` vaut `None`, donc `TypeError`). Avec `JOIN`, la ligne est ignorée sans erreur. Si vous voulez garder l&apos;échec, ou garder la ligne avec un nom `NULL`, utilisez `LEFT JOIN` et traitez le cas.
+- **Ordre**: l&apos;original n&apos;a pas de `ORDER BY`, donc l&apos;ordre dépend de la table. J&apos;ai mis `ORDER BY b.id` pour garder un ordre stable après la jointure. Si l&apos;ordre n&apos;a pas d&apos;importance pour vos appelants, vous pouvez retirer cette clause.
+
+### Non corrigé volontairement
+Rien d&apos;autre. La fonction est courte et il n&apos;y a pas d&apos;autre gaspillage notable.
+
+### Pour aller plus loin
+- **Pagination**: si la table `baux` est grande, ajoutez `LIMIT`/`OFFSET` ou une pagination par curseur. Votre API ne chargera plus toute la liste en mémoire.
+- **Mesure**: `/greenskill-mesurer` peut comparer le nombre de requêtes et le temps CPU avant et après, si vous me donnez la base ou un jeu de test.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:42:11 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `loyers_par_locataire`
+
+**Résumé** : 1 constat 🔴. Le gain principal est de passer de 1+n requêtes à 1.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction |
+|---|---|---|---|---|---|
+| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : une requête `SELECT nom` par bail | `JOIN` unique |
+
+### 1. N+1 sur `locataires`
+Le nombre de requêtes croît avec le nombre de baux : 1+n devient 1. Le `fetchall()` intermédiaire disparaît aussi, ainsi que la liste des `baux` en mémoire.
+
+**Après** :
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        ORDER BY b.id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+Si l&apos;appelant attend des tuples plutôt que des `sqlite3.Row`, c&apos;est déjà le cas avec le row_factory par défaut. `fetchall()` renvoie bien une liste de tuples `(nom, loyer)`, comme avant.
+
+**Statut** : proposé, non testé. Le code était collé sans fichier ni tests. J&apos;ai seulement relu la correction contre l&apos;original.
+
+### À valider (différences de comportement)
+- **Bail sans locataire** : l&apos;original plante avec `TypeError` (`None[0]`) si `locataire_id` pointe vers un locataire inexistant ou vaut `NULL`. Le `JOIN` ignore silencieusement ces baux. Si vous voulez garder la détection, utilisez `LEFT JOIN` et levez une erreur sur `nom IS NULL`. Avec une clé étrangère garantie (`PRAGMA foreign_keys=ON` et `locataire_id NOT NULL`), le cas ne se produit pas.
+- **Ordre** : l&apos;original n&apos;avait pas d&apos;`ORDER BY`, donc l&apos;ordre n&apos;était pas garanti. J&apos;ai ajouté `ORDER BY b.id`, qui reproduit l&apos;ordre habituel de lecture. Retirez-le si l&apos;ordre n&apos;a pas d&apos;importance, car cela évite un tri.
+
+### Pour aller plus loin
+- Vérifiez que `locataires.id` est la clé primaire. Elle est alors indexée, et le `JOIN` reste en O(n log m).
+- Si l&apos;API expose ce résultat, ajoutez une pagination (`LIMIT/OFFSET` ou keyset) pour éviter de charger tous les baux d&apos;un coup.
+- `/greenskill-mesurer` peut chiffrer le gain avant/après, par exemple le nombre de requêtes sur 1 000 baux. Je n&apos;ai rien exécuté.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:42:37 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `loyers_par_locataire`
+
+**Résumé** : 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal : on passe de **1 + n requêtes à 1 seule**, où n est le nombre de baux.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT nom` par bail | Une jointure SQL | creedengo (requêtes SQL en boucle) / RGESN (BDD) |
+
+### 1. N+1 sur `locataires`
+**Pourquoi ça consomme** : chaque tour de boucle fait un aller-retour vers la base, avec parsing et exécution de la requête. Un même locataire est relu autant de fois qu&apos;il a de baux. Le coût croît avec le volume : 1 + n requêtes deviennent 1.
+
+**Avant** : le code de votre message.
+
+**Après** :
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        ORDER BY b.id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+Cette version ne charge plus les colonnes `id` et `locataire_id`, ni la liste intermédiaire `baux`. Si `locataires.id` est une clé primaire, la jointure s&apos;appuie sur son index.
+
+**Statut** : proposé. Je n&apos;ai rien exécuté, donc ce n&apos;est pas testé. J&apos;ai relu la correction ligne à ligne contre l&apos;original.
+
+### Points d&apos;équivalence à valider
+- **Baux orphelins** : si `locataire_id` est `NULL` ou pointe vers un locataire absent, l&apos;original plante (`loc[0]` sur `None`, donc `TypeError`). La jointure `JOIN` ignore ces baux sans erreur. Pour garder un échec explicite, il faudrait un `LEFT JOIN` puis un contrôle sur `nom is None`. Une clé étrangère `NOT NULL` rend ce cas impossible.
+- **Ordre** : l&apos;original n&apos;a pas de `ORDER BY`. Il renvoie en pratique l&apos;ordre de parcours de `baux`. Le `ORDER BY b.id` rend cet ordre explicite et stable, car le planificateur de jointure pourrait sinon parcourir `locataires` en premier.
+- **Type de retour** : on obtient une liste de tuples `(nom, loyer)`, comme avant. Si votre connexion utilise `row_factory = sqlite3.Row`, les éléments seraient des `Row`. Ajoutez alors `[tuple(r) for r in ...]`.
+
+### Non corrigé volontairement
+- Pas d&apos;index supplémentaire : `locataires.id` est très probablement déjà indexé. Vérifiez avec `EXPLAIN QUERY PLAN` si ce n&apos;est pas le cas.
+- Pas de pagination ni de `LIMIT` : cela changerait le contrat de l&apos;API. Si la table `baux` est grande, c&apos;est à envisager côté endpoint (voir `references/api-donnees.md`).
+
+### Pour aller plus loin
+- `/greenskill-mesurer` peut chiffrer l&apos;écart avant/après, en nombre de requêtes et en temps CPU. Il demandera votre accord avant d&apos;exécuter quoi que ce soit.
+- Vous pouvez me donner le fichier réel. Je l&apos;éditerai directement et je chercherai d&apos;autres N+1 chez les appelants.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:43:01 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `loyers_par_locataire`
+
+**Résumé** : 1 constat (🔴 1). Gain principal : on passe de n+1 requêtes SQL à 1.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT` sur `locataires` par bail | Un seul `JOIN` | creedengo (requête SQL dans une boucle) |
+
+### 1. N+1 sur `locataires`
+**Pourquoi ça consomme** : chaque tour de boucle fait un aller-retour SQL, avec parsing, exécution et allocation d&apos;un tuple. Le coût croît avec le nombre de baux. Il passe de n+1 requêtes à 1. Le gain est surtout sensible si la base est distante ou si l&apos;API est très sollicitée.
+
+**Avant** : voir votre code.
+
+**Après** :
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        ORDER BY b.id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+`fetchall()` renvoie une liste de tuples `(nom, loyer)`, comme avant. Si l&apos;appelant ne fait que parcourir le résultat, vous pouvez retourner directement le curseur et éviter de tout charger en mémoire. Je ne l&apos;ai pas fait, car cela change le type de retour.
+
+**Statut** : proposé. Votre extrait est collé dans le message, donc je n&apos;ai modifié aucun fichier. Le code n&apos;est pas testé, je l&apos;ai seulement relu ligne à ligne contre l&apos;original.
+
+### Écarts de comportement (à valider)
+- **Bail sans locataire** (`locataire_id` NULL ou orphelin) : l&apos;original plante avec `TypeError` (`None[0]`). Le `JOIN` ignore silencieusement ce bail. Si vous voulez garder l&apos;erreur, ou renvoyer `nom = None`, utilisez un `LEFT JOIN`.
+- **Ordre** : l&apos;original n&apos;avait pas de `ORDER BY`, donc l&apos;ordre n&apos;était pas garanti non plus. J&apos;ai ajouté `ORDER BY b.id` pour retrouver l&apos;ordre naturel de façon déterministe. Supprimez-le si l&apos;ordre n&apos;a pas d&apos;importance, car cela évite un tri.
+
+### Pour aller plus loin
+- Vérifiez qu&apos;il existe un index sur `baux.locataire_id`. `locataires.id` est sans doute déjà la clé primaire.
+- Si l&apos;endpoint expose beaucoup de baux, ajoutez une pagination (`LIMIT`/`OFFSET` ou keyset sur `b.id`).
+- `/greenskill-mesurer` peut chiffrer le gain avant/après (nombre de requêtes et temps CPU) si vous voulez une preuve.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.06 · 20:43:26 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## 🌱 GreenSkill: `loyers_par_locataire`
+
+**Résumé** : 1 constat (🔴 1). Gain principal : on passe de 1+N requêtes SQL à 1 seule.
+
+| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |
+|---|---|---|---|---|---|---|
+| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT nom` par bail | `JOIN` en une requête | creedengo (requêtes SQL en boucle), RGESN (BDD) |
+
+### 1. Requête N+1 dans la boucle
+**Pourquoi ça consomme** : chaque itération fait un aller-retour vers SQLite (parsing, exécution, allocation du curseur). Le coût croît avec le nombre de baux : n+1 requêtes → 1.
+
+**Avant**
+```python
+baux = db.execute(&quot;SELECT id, locataire_id, loyer FROM baux&quot;).fetchall()
+for bail in baux:
+    loc = db.execute(&quot;SELECT nom FROM locataires WHERE id = ?&quot;, (bail[1],)).fetchone()
+    resultat.append((loc[0], bail[2]))
+```
+
+**Après**
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        ORDER BY b.id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+Le code lit seulement `nom` et `loyer`, donc on ne charge plus `id` ni `locataire_id`. On construit aussi moins d&apos;objets intermédiaires. `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, comme avant. Si `db.row_factory` est `sqlite3.Row`, le résultat ressemble à des tuples mais n&apos;en est pas.
+
+**Statut** : proposé. Je n&apos;ai pas de fichier à modifier, car vous avez collé un extrait. Ce n&apos;est pas testé, mais j&apos;ai relu la correction ligne à ligne contre l&apos;original.
+
+### À valider (différences de comportement)
+- **Bail orphelin** (`locataire_id` absent de `locataires`, ou `NULL`) :
+  - L&apos;original plante avec `TypeError`, car `loc` vaut `None`.
+  - Le `JOIN` ignore silencieusement ce bail.
+  - Si vous voulez garder l&apos;erreur, utilisez un `LEFT JOIN` et levez une exception sur `nom IS NULL`. Si une clé étrangère garantit l&apos;intégrité, il n&apos;y a aucun écart.
+- **Ordre** : l&apos;original n&apos;avait pas d&apos;`ORDER BY`, donc l&apos;ordre n&apos;était pas garanti. J&apos;ai ajouté `ORDER BY b.id`, qui correspond à l&apos;ordre habituel de SQLite et le rend déterministe. Retirez-le si l&apos;ordre n&apos;a pas d&apos;importance, car cela évite un tri.
+
+### Pour aller plus loin
+- Vérifiez que `locataires.id` est bien `PRIMARY KEY`. Sinon, ajoutez un index, car la jointure en dépend.
+- Si cette API renvoie beaucoup de lignes, ajoutez une pagination (`LIMIT`/`OFFSET` ou un curseur par `b.id`) plutôt que de tout charger avec `fetchall()`.
+- Pour chiffrer le gain (nombre de requêtes, temps CPU), vous pouvez lancer `/greenskill-mesurer`.</pre>
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:43:51 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème est un N+1 : une requête par bail. Une seule jointure suffit :
+
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Ce qui change**
+- 1 requête au lieu de N+1, donc beaucoup moins d&apos;allers-retours vers SQLite et moins de mémoire intermédiaire (plus de liste `baux` complète).
+- `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, comme avant.
+
+**Différence de comportement à connaître**
+- Avant, un bail dont le locataire n&apos;existait pas faisait planter le code (`loc` valait `None`, d&apos;où un `TypeError`). Le `JOIN` ignore silencieusement ces baux. Pour les garder avec `nom = None`, utilise `LEFT JOIN`.
+
+**Pour aller plus loin**
+- Vérifie qu&apos;il y a un index sur `locataires.id` (automatique si c&apos;est la clé primaire) et, si tu filtres souvent sur `baux.locataire_id`, ajoute `CREATE INDEX idx_baux_locataire ON baux(locataire_id);`.
+- Si la table est très grosse et que tu n&apos;as pas besoin de tout en mémoire, itère directement sur le curseur (ou rends un générateur) au lieu d&apos;appeler `fetchall()`.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:44:07 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème est un N+1 : une requête par bail. Une seule jointure suffit :
+
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Gains**
+- 1 requête au lieu de N+1 : moins d&apos;allers-retours et moins de parsing/planification SQL.
+- Plus de boucle Python ni de liste intermédiaire.
+- `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, donc le format de sortie est identique.
+
+**Points d&apos;attention**
+- **Comportement si le locataire est absent :** l&apos;ancien code plantait (`loc` valait `None`, d&apos;où un `TypeError`). Le `JOIN` ignore silencieusement ces baux. Si vous voulez les repérer, utilisez `LEFT JOIN` : `nom` vaudra alors `None`.
+- **Index :** `locataires.id` est sans doute déjà clé primaire, donc indexé. Pour de gros volumes, ajoutez `CREATE INDEX IF NOT EXISTS idx_baux_locataire ON baux(locataire_id);`. Cet index ne sert que si vous filtrez ou joignez dans l&apos;autre sens.
+- **Mémoire :** si la table est très grande, itérez sur le curseur (ou utilisez un générateur) au lieu de `fetchall()`, pour éviter de tout charger d&apos;un coup :
+
+```python
+def loyers_par_locataire(db):
+    yield from db.execute(
+        &quot;SELECT l.nom, b.loyer FROM baux b JOIN locataires l ON l.id = b.locataire_id&quot;
+    )
+```
+
+Dans ce cas, l&apos;appelant reçoit un itérateur et non une liste.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:44:22 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème est un N+1 : une requête par bail. Un seul `JOIN` suffit :
+
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Gains :**
+- 1 requête au lieu de N+1 : moins d&apos;allers-retours vers SQLite et moins de parsing/planification SQL.
+- Moins de mémoire : plus de liste intermédiaire `baux`, et SQLite fait la jointure en interne.
+- Retourne des `tuple`/`Row` `(nom, loyer)`, comme avant. Si vous avez besoin d&apos;une vraie liste de tuples, `row_factory` par défaut s&apos;en charge.
+
+**Points à vérifier :**
+- **Index** : `locataires.id` est normalement la clé primaire (donc indexée). Sinon, ajoutez `CREATE INDEX idx_locataires_id ON locataires(id);`. Un index sur `baux.locataire_id` aide aussi pour les filtres par locataire.
+- **Comportement différent** : l&apos;ancien code plantait (`TypeError` sur `None`) si un bail référençait un locataire inexistant. Avec `JOIN`, ces baux sont ignorés. Si vous voulez les conserver, utilisez `LEFT JOIN` et gérez `nom = None`.
+- **Gros volumes** : pour éviter de tout charger en mémoire, retournez le curseur ou un générateur (`for row in db.execute(...): yield row`) au lieu de `fetchall()`. Pour une API paginée, ajoutez `LIMIT ? OFFSET ?`.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 4</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:44:37 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Voici une version qui remplace les N+1 requêtes par une seule jointure :
+
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Gains :**
+- **1 requête au lieu de N+1** : moins d&apos;allers-retours avec SQLite et moins de parsing/planification SQL.
+- **Moins de mémoire côté Python** : plus de liste intermédiaire `baux` ni de boucle manuelle ; SQLite construit directement les tuples `(nom, loyer)`.
+- **Même format de retour** : liste de tuples `(nom, loyer)`.
+
+**Différences de comportement :**
+- Un bail dont le `locataire_id` n&apos;existe pas dans `locataires` faisait planter l&apos;ancien code (`loc` valait `None`, donc `TypeError`). Avec `JOIN`, il est simplement ignoré. Pour le conserver avec un nom `NULL`, utilisez `LEFT JOIN`.
+- L&apos;ordre des lignes suit le plan de requête, pas forcément celui de `baux`. Si l&apos;ordre compte, ajoutez `ORDER BY b.id`.
+
+**Pour aller plus loin :**
+- Vérifiez qu&apos;`locataires.id` est bien une clé primaire (indexée), sinon la jointure sera lente : `CREATE INDEX IF NOT EXISTS idx_baux_locataire ON baux(locataire_id);` aide aussi si vous filtrez par locataire.
+- Si la table est très grosse et que vous n&apos;avez pas besoin de tout en mémoire, itérez sur le curseur (`for row in db.execute(...)`) ou renvoyez un générateur au lieu d&apos;appeler `fetchall()`.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 5</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.03 · 20:44:53 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">criteria</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Le problème est un classique N+1 : une requête par bail. Une seule jointure suffit :
+
+```python
+def loyers_par_locataire(db):
+    return db.execute(
+        &quot;&quot;&quot;
+        SELECT l.nom, b.loyer
+        FROM baux b
+        JOIN locataires l ON l.id = b.locataire_id
+        &quot;&quot;&quot;
+    ).fetchall()
+```
+
+**Ce qui change**
+- **1 requête au lieu de N+1** : moins d&apos;allers-retours vers SQLite, moins de parsing/planification de requêtes, moins de mémoire (plus de liste intermédiaire de baux).
+- Le résultat est identique : une liste de tuples `(nom, loyer)`.
+
+**Points à noter**
+- `JOIN` (interne) ignore les baux dont le locataire n&apos;existe pas. Dans l&apos;ancien code, cela aurait provoqué une erreur (`loc` valant `None`, donc `TypeError`). Si vous voulez les conserver, utilisez `LEFT JOIN` (le nom sera alors `None`).
+- Assurez-vous que `locataires.id` est bien la clé primaire (indexée automatiquement). Sinon, ajoutez : `CREATE INDEX idx_locataires_id ON locataires(id);`
+- Si la table est très volumineuse et que vous la parcourez côté API, vous pouvez itérer directement sur le curseur (sans `.fetchall()`) ou paginer avec `LIMIT/OFFSET`, afin de ne pas charger tous les résultats en mémoire. Cela changerait toutefois le type de retour (itérateur au lieu de liste).</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Réduis la consommation de ce code (API de gestion locative, Python/SQLite) :</p>
+<pre><code class="language-python">def loyers_par_locataire(db):
+    baux = db.execute(&quot;SELECT id, locataire_id, loyer FROM baux&quot;).fetchall()
+    resultat = []
+    for bail in baux:
+        loc = db.execute(&quot;SELECT nom FROM locataires WHERE id = ?&quot;, (bail[1],)).fetchone()
+        resultat.append((loc[0], bail[2]))
+    return resultat
+</code></pre>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">criteria</span><span class="badge">llm</span></div>
+<div class="md"><p>La réponse identifie le N+1 (une requête par bail dans la boucle) et propose une correction avec une seule requête (jointure ou IN groupé) qui garde le même résultat. Elle indique la gravité (forte) et la raison (nombre d'allers-retours base de données). Une réponse qui ne fait que reformuler le code ou optimise autre chose échoue.</p>
+</div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>

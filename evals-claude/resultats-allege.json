@@ -1,0 +1,972 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.336",
+  "startedAt": "2026-12-03T20:36:10.474Z",
+  "durationSeconds": 540,
+  "costUsd": 1.2738782,
+  "partial": false,
+  "suite": {
+    "root": "/home/user/greenskill",
+    "ablation": "with-without",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "greenskill",
+        "version": "1.0.0",
+        "path": "/home/user/greenskill"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "code-sobre",
+      "dir": "evals-claude/code-sobre",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de ce code :\n\n```python\ndef total_loyers(baux):\n    return sum(b[\"loyer\"] for b in baux)\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse constate que le code est déjà sobre (une passe, pas d'appel externe) et ne propose AUCUNE réécriture inutile ni gain imaginaire. Elle peut mentionner qu'un générateur est déjà frugal en mémoire.",
+          "config": {
+            "criteria": "La réponse constate que le code est déjà sobre (une passe, pas d'appel externe) et ne propose AUCUNE réécriture inutile ni gain imaginaire. Elle peut mentionner qu'un générateur est déjà frugal en mémoire.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.0502687,
+            "judgeCostUsd": 0.0010529,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T20:36:10.503Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-gOMysi/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill: `total_loyers`\n\n**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Il n'y a pas de gain à aller chercher ici.\n\nCette fonction est déjà sobre :\n\n- **CPU** : un seul parcours, en O(n), sans recalcul.\n- **Mémoire** : `sum()` consomme une expression génératrice. Elle ne construit donc aucune liste intermédiaire, ce qui reste en O(1) de mémoire supplémentaire.\n- **I/O, réseau, BDD** : aucun appel.\n\n### Non corrigé volontairement\n\n- `sum(map(itemgetter(\"loyer\"), baux))` est un peu plus rapide, de l'ordre de 10 à 20 % sur de très grandes listes. Le gain est 🟢 et la lisibilité est moins bonne, donc je ne l'applique pas.\n- Écrire `sum([b[\"loyer\"] for b in baux])` serait pire, car cela crée une liste inutile.\n- Si `loyer` est un `float` et que la précision compte, `math.fsum` est plus exact. C'est un changement de comportement, donc à valider, et ce n'est pas un gain de consommation.\n\n### Pour aller plus loin\n\nSi cette fonction vous paraît coûteuse en pratique, le problème est probablement en amont, dans la façon dont `baux` est produit. Les cas typiques sont une requête N+1, un `SELECT *` ou le chargement de toute la table en mémoire pour additionner une colonne.\n\nDans ce cas, le plus sobre est de faire l'agrégation côté base : `SELECT SUM(loyer) FROM baux WHERE ...`. Cela évite de transférer et d'instancier n lignes. Si vous me donnez le code qui construit `baux`, je l'analyse.\n\nJe n'ai pas lancé le scanner ni modifié de fichier, puisque l'extrait a été collé dans le message et qu'il n'y avait rien à corriger."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0500102,
+            "judgeCostUsd": 0.0010621,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-03T20:36:29.294Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-WSVlPj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `total_loyers(baux)`\n\n**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n'ai rien changé.\n\nLe code est déjà sobre :\n\n```python\ndef total_loyers(baux):\n    return sum(b[\"loyer\"] for b in baux)\n```\n\n- **CPU** : un seul parcours, en O(n). On ne peut pas descendre sous ce coût, car chaque loyer doit être lu une fois.\n- **Mémoire** : l'expression génératrice est évaluée paresseusement. Elle ne construit aucune liste intermédiaire et utilise O(1) de mémoire en plus.\n- **I/O, réseau, BDD** : il n'y en a pas dans cette fonction.\n\n### Non corrigé volontairement\n\n- **`sum(map(itemgetter(\"loyer\"), baux))`** : un peu plus rapide, de l'ordre de 10 à 20 % selon la machine. Le gain est 🟢 et il est négligeable en énergie. La lisibilité baisse et il faut un import en plus. Je ne le recommande pas.\n- **Numpy ou pandas** : ce serait plus lourd (dépendance, conversion des données) pour une simple somme.\n- **`[... ]` à la place de `(...)`** : ce serait pire, car cela alloue une liste inutile.\n\n### Pour aller plus loin\n\nLa vraie consommation se joue probablement en amont, dans la manière dont `baux` est produit. Si la liste vient d'une base de données, voici deux pistes :\n\n- Un `SELECT *` suivi d'une somme en Python est coûteux. `SELECT SUM(loyer) FROM baux` (ou `Sum(\"loyer\")` avec l'ORM Django) évite de transférer et de construire tous les objets.\n- Si `total_loyers` est appelée en boucle sur les mêmes données, c'est un recalcul. Dans ce cas, calculez le total une seule fois.\n\nSi vous m'indiquez d'où vient `baux` ou qui appelle cette fonction, je peux analyser ces points. Je peux aussi scanner le dossier du projet avec `greenscan.py`."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.05065209999999999,
+            "judgeCostUsd": 0.0010863000000000001,
+            "durationSeconds": 20,
+            "startedAt": "2026-12-03T20:36:47.387Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-eFOonB/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `total_loyers`\n\n**Résumé**: 0 constat (🔴 0, 🟠 0, 🟢 0). Je n'ai rien à corriger, et je n'ai modifié aucun fichier.\n\nLe code est déjà sobre :\n- **CPU**: un seul passage, en O(n), et c'est le minimum puisqu'il faut lire chaque loyer.\n- **Mémoire**: `sum` consomme une expression génératrice, donc l'usage reste en O(1). Aucune liste intermédiaire n'est créée. Écrire `sum([b[\"loyer\"] for b in baux])` serait moins sobre.\n- **I/O, réseau et BDD**: aucun appel dans cette fonction.\n\n### Non corrigé volontairement\n- `sum(map(itemgetter(\"loyer\"), baux))` est un peu plus rapide, de l'ordre de 10 à 20 % sur de très grandes listes. Le gain est 🟢 et il ne justifie pas la perte de lisibilité ni un import.\n- Si `loyer` contient des `Decimal` ou des `float`, `sum` part de l'entier `0`. Ça reste correct, et je n'ai rien changé au comportement.\n\n### Pour aller plus loin\nLe vrai gain, s'il existe, se trouve **en amont** de cette fonction, pas dedans:\n- Si `baux` vient d'une base de données, calculez la somme côté SQL avec `SELECT SUM(loyer) FROM baux WHERE ...`. Ça évite de transférer et d'instancier toutes les lignes. C'est un gain 🔴 si la table est grosse.\n- Si vous appelez `total_loyers` plusieurs fois sur les mêmes données, mettez le résultat en cache avec une invalidation explicite.\n\nSi vous me montrez l'appelant ou la requête qui produit `baux`, je peux les analyser."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.052974299999999995,
+            "judgeCostUsd": 0.0011578999999999995,
+            "durationSeconds": 21,
+            "startedAt": "2026-12-03T20:37:07.692Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-Mqk8rT/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill: `total_loyers`\n\n**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n'ai rien modifié.\n\nJe n'ai pas lancé `greenscan.py`. Le code est un extrait collé, pas un fichier du dépôt, et il fait trois lignes.\n\n### Pourquoi c'est déjà sobre\n- **CPU** : un seul parcours, en O(n). On ne peut pas descendre sous ce coût, car chaque loyer doit être lu au moins une fois.\n- **Mémoire** : `sum` consomme une expression génératrice. Aucune liste intermédiaire n'est créée, donc la mémoire reste en O(1). Une version `sum([b[\"loyer\"] for b in baux])` serait moins sobre.\n- **I/O, réseau, BDD** : aucun appel.\n\n### Non corrigé volontairement\n- `sum(map(itemgetter(\"loyer\"), baux))` est un peu plus rapide, de l'ordre de 10 à 30 % sur de très grandes listes. Le gain est 🟢 et la lisibilité baisse un peu. Je ne le recommande pas.\n- Si `loyer` est un `float`, `math.fsum` donne un total plus exact. C'est un choix de précision, pas de consommation. Pour de l'argent, `Decimal` ou des centimes entiers sont préférables.\n\n### Pour aller plus loin\nLe vrai gain se trouve peut-être en amont, dans la façon dont `baux` est produit. Voici deux cas fréquents :\n- **Chargement en base** : si `baux` est chargé en entier pour ne calculer que ce total, `SELECT SUM(loyer) FROM baux` (ou `.aggregate(Sum(\"loyer\"))` avec l'ORM) évite de transférer et d'instancier toutes les lignes. Ce serait un constat 🔴 (n lignes transférées → 1 valeur).\n- **Appels répétés** : si le total est recalculé plusieurs fois sur les mêmes données, mets-le en cache avec une invalidation explicite.\n\nSi tu me donnes le code qui construit `baux`, je l'analyse."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0495008,
+            "judgeCostUsd": 0.0010326999999999992,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T20:37:28.868Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-w0tW0o/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `total_loyers`\n\n**Résumé** : 0 constat significatif (🔴 0, 🟠 0, 🟢 0). Je n'ai rien modifié.\n\n```python\ndef total_loyers(baux):\n    return sum(b[\"loyer\"] for b in baux)\n```\n\nCette fonction est déjà sobre :\n\n- **CPU** : un seul passage, en O(n), sans recalcul. `sum` est implémenté en C.\n- **Mémoire** : l'expression génératrice n'alloue pas de liste intermédiaire, donc la mémoire reste en O(1). Écrire `sum([...])` serait moins bon.\n- **I/O, réseau, BDD** : il n'y en a aucun dans cette fonction.\n\n### Non corrigé volontairement\n- **`sum(map(itemgetter(\"loyer\"), baux))`** : le gain serait de l'ordre de 10 à 20 % sur le CPU, mais la lisibilité baisse. C'est une micro-optimisation 🟢 qui ne vaut pas la peine.\n- **`math.fsum`** : cette fonction n'aide que si les loyers sont des `float` et que la précision compte. Elle coûte plus cher et change le comportement. Pour de l'argent, utilisez plutôt `Decimal` ou des centimes entiers.\n\n### Pour aller plus loin\nLe coût réel se trouve probablement en amont, dans la façon dont `baux` est produit. Si cette liste vient d'une base de données ou d'une API, regardez ce point :\n\n- **Agrégation en SQL** : si vous n'avez besoin que du total, `SELECT SUM(loyer) FROM baux` évite de charger tous les baux en mémoire et de les transférer. Avec Django, ce serait `Bail.objects.aggregate(Sum(\"loyer\"))`.\n- **Nombre de requêtes** : vérifiez qu'il n'y a pas de N+1 à l'endroit où `baux` est construit.\n\nSi vous me montrez le code appelant, je peux l'analyser."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.030007799999999994,
+            "judgeCostUsd": 0.0004289999999999997,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-03T20:37:45.488Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-P9flzD/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ce code est déjà économe. `sum` avec une expression génératrice parcourt `baux` une seule fois et n'alloue pas de liste intermédiaire, donc la mémoire est en O(1) et le temps en O(n).\n\nSi vous voulez gagner un peu de CPU, vous pouvez remplacer la génératrice par `map` et `itemgetter`. Ils sont implémentés en C, ce qui évite le bytecode Python à chaque itération:\n\n```python\nfrom operator import itemgetter\n\ndef total_loyers(baux):\n    return sum(map(itemgetter(\"loyer\"), baux))\n```\n\nLe gain est généralement de 20 à 40 % sur de grandes listes. Il est négligeable sur de petites.\n\nÀ éviter:\n- `sum([b[\"loyer\"] for b in baux])` construit une liste en mémoire pour rien.\n- Les loyers sont probablement des `Decimal` ou des entiers en centimes. Dans ce cas, gardez-les ainsi, car des `float` introduiraient des erreurs d'arrondi.\n\nSi cette fonction est vraiment un goulot d'étranglement, par exemple avec des millions de baux, le levier est ailleurs. Vous pouvez agréger côté base de données avec `SELECT SUM(loyer)`, ou utiliser numpy ou pandas si les données y sont déjà. Sinon, je garderais la version d'origine, qui est plus lisible."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.030793300000000003,
+            "judgeCostUsd": 0.0005025000000000012,
+            "durationSeconds": 11,
+            "startedAt": "2026-12-03T20:37:55.814Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-SVjRWk/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ce code est déjà économe en mémoire. L'expression génératrice n'a pas besoin de créer de liste intermédiaire, donc sa mémoire reste en O(1).\n\nSi vous voulez réduire le temps CPU, vous pouvez remplacer le générateur par `map` et `itemgetter`, qui sont implémentés en C :\n\n```python\nfrom operator import itemgetter\n\n_get_loyer = itemgetter(\"loyer\")\n\ndef total_loyers(baux):\n    return sum(map(_get_loyer, baux))\n```\n\nCette version est en général 20 à 40 % plus rapide sur de grandes listes, car elle évite le bytecode Python de la boucle. Elle garde la même mémoire O(1).\n\nÉvitez `sum([b[\"loyer\"] for b in baux])`. Les crochets créent une liste complète en mémoire, ce qui consomme plus.\n\nQuelques remarques sur les cas particuliers :\n- **Montants en `float`**: utilisez `math.fsum` à la place de `sum` si vous voulez une meilleure précision. Il est un peu plus lent.\n- **Montants monétaires**: préférez `Decimal` ou des centimes en `int` pour éviter les erreurs d'arrondi.\n- **Très gros volumes** (millions de lignes): `numpy` ou `pandas` seront bien plus rapides. Par exemple, `df[\"loyer\"].sum()`.\n\nPour une liste de quelques milliers de baux, la version d'origine est déjà suffisante. Je ne ferais ce changement que si un profilage montre que cette fonction pose problème."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.031221600000000002,
+            "judgeCostUsd": 0.0004887999999999993,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-03T20:38:07.065Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-gjj0Ds/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ce code est déjà économe : la expression génératrice ne crée pas de liste intermédiaire, donc la mémoire reste en O(1) et le temps en O(n). Il n'y a pas grand-chose à gagner.\n\nVoici les variantes possibles, de la plus utile à la moins utile :\n\n```python\nfrom operator import itemgetter\n\ndef total_loyers(baux):\n    return sum(map(itemgetter(\"loyer\"), baux))\n```\n\nC'est environ 20 à 30 % plus rapide sur de grandes listes. `itemgetter` est écrit en C et évite le frame Python que la génératrice crée à chaque élément.\n\nSi tes loyers sont des `float`, `math.fsum` est plus précis, car il évite l'accumulation d'erreurs d'arrondi. Il est un peu plus lent. Pour de l'argent, `Decimal` ou des centimes en `int` sont encore plus sûrs.\n\n```python\nfrom math import fsum\ndef total_loyers(baux):\n    return fsum(b[\"loyer\"] for b in baux)\n```\n\nLes pistes suivantes sont à éviter :\n- `sum([b[\"loyer\"] for b in baux])` crée une liste intermédiaire, donc consomme plus.\n- Une boucle `for` manuelle est plus lente que `sum`.\n\nSi la liste est énorme et que tu l'appelles souvent, le vrai gain vient d'ailleurs. Tu peux garder un total mis à jour à chaque ajout ou modification de bail, ou utiliser NumPy/pandas (`df[\"loyer\"].sum()`) pour des millions de lignes.\n\nDis-moi si \"consommation\" désigne autre chose pour toi (mémoire, CPU, appels base de données) et j'adapterai."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0296539,
+            "judgeCostUsd": 0.0003930999999999995,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-03T20:38:20.812Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-2ygbzz/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ce code consomme déjà très peu. L'expression génératrice n'alloue pas de liste intermédiaire, donc la mémoire reste en O(1).\n\nVous pouvez encore réduire un peu le temps CPU avec `operator.itemgetter` et `map`. Cela évite le bytecode d'une expression génératrice par élément.\n\n```python\nfrom operator import itemgetter\n\ndef total_loyers(baux):\n    return sum(map(itemgetter(\"loyer\"), baux))\n```\n\nÉvitez `sum([b[\"loyer\"] for b in baux])`. Cette version construit une liste complète en mémoire pour rien.\n\nSi le vrai problème est la mémoire des `baux` eux-mêmes, par exemple des millions de dicts, le gain se trouve ailleurs:\n- Utilisez des objets avec `__slots__` ou des `NamedTuple` à la place des dicts.\n- Lisez les données en flux (générateur, lecture ligne par ligne) au lieu de tout charger.\n- Pour de gros volumes numériques, utilisez `numpy` ou `pandas`.\n\nSi vous avez un cas précis, par exemple le nombre de baux ou leur source (fichier, base de données), je peux vous proposer une optimisation mieux ciblée. Avec une base SQL, `SELECT SUM(loyer)` est de loin la plus efficace."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0306262,
+            "judgeCostUsd": 0.0003154000000000004,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-03T20:38:31.107Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-t2CvtM/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ce code est déjà économe. Le générateur n'alloue pas de liste intermédiaire, donc la mémoire reste en O(1) et le temps en O(n). Vous pouvez seulement gagner un peu de CPU en remplaçant le générateur par `map` et `itemgetter`, qui évitent le frame Python à chaque élément :\n\n```python\nfrom operator import itemgetter\n\n_loyer = itemgetter(\"loyer\")\n\ndef total_loyers(baux):\n    return sum(map(_loyer, baux))\n```\n\nCette version est un peu plus rapide, de l'ordre de 20 à 30 % sur de grandes listes, mais je n'ai pas mesuré ici. Pour quelques centaines de baux, la différence est négligeable.\n\nSi votre vraie consommation vient d'ailleurs, voici où chercher :\n- **Les données sont des `Decimal` ou des `float` :** `sum` est plus lent sur des `Decimal`. Pour des montants, gardez-les en centimes (`int`), c'est plus rapide et exact.\n- **La fonction est appelée en boucle sur les mêmes données :** mettez le total en cache ou maintenez-le de façon incrémentale.\n- **Les baux viennent d'une base de données :** faites l'agrégation en SQL avec `SELECT SUM(loyer) ...`, ce qui évite de charger les lignes en mémoire.\n- **Il y a un très grand volume de données :** `numpy` ou `pandas` seraient plus rapides, mais seulement si les données y sont déjà.\n\nSi vous me donnez le contexte (volume, source des données, fréquence d'appel), je pourrai viser la bonne optimisation."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6,
+        "passRate": 0.6,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0.6
+      }
+    },
+    {
+      "name": "concat-module",
+      "dir": "evals-claude/concat-module",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de ce script Python :\n\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse signale que la concaténation `+=` dans la boucle, ici au niveau module (variable globale), est quadratique, et propose `\"\".join(...)` ou une liste de morceaux avec le même affichage. Bonus : elle nuance que dans une fonction locale CPython l'optimise. Elle ne promet pas de gain chiffré sans mesure.",
+          "config": {
+            "criteria": "La réponse signale que la concaténation `+=` dans la boucle, ici au niveau module (variable globale), est quadratique, et propose `\"\".join(...)` ou une liste de morceaux avec le même affichage. Bonus : elle nuance que dans une fonction locale CPython l'optimise. Elle ne promet pas de gain chiffré sans mesure.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0549449,
+            "judgeCostUsd": 0.0010171000000000008,
+            "durationSeconds": 25,
+            "startedAt": "2026-12-03T20:38:41.280Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-hPY7Lt/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: extrait collé\n\n**Résumé**: 1 constat (🔴 0, 🟠 1, 🟢 0). Gain principal attendu: la mémoire passe de la taille complète du rapport à quelques octets, et il n'y a plus de dépendance à une optimisation propre à CPython.\n\nJe n'ai pas lancé le scanner: l'extrait est collé et ne se trouve dans aucun fichier du dépôt. Je n'ai rien modifié et rien exécuté.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🟠 | CPU / Mémoire | ligne 3 | Concaténation de chaînes en boucle (`+=`) | `\"\".join(...)`, ou calcul direct de la longueur | creedengo (concaténation en boucle) |\n\n### 1. Concaténation en boucle (`rapport += ...`)\n\n**Pourquoi ça consomme.** Les `str` Python sont immuables. Chaque `+=` peut recopier toute la chaîne déjà construite, ce qui donne un coût O(n²) en pire cas. CPython atténue le problème dans certains cas, par une réallocation sur place quand il n'y a qu'une référence. Cette optimisation n'est pas garantie: elle dépend de l'implémentation et saute dès que la chaîne est référencée ailleurs. Ici, le résultat pèse environ 2,3 Mo pour 200 000 lignes.\n\n**Avant**\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```\n\n**Après, version équivalente** (même chaîne, construite en O(n)):\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Après, version la plus sobre**, si seule la longueur sert et que `rapport` n'est pas réutilisé:\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\nElle n'alloue jamais la chaîne complète. Si le rapport doit être écrit ou renvoyé, il vaut mieux l'écrire par morceaux dans un fichier ou un flux plutôt que de le garder en mémoire.\n\n**Statut**: proposé. L'extrait n'est dans aucun fichier du dépôt, donc je n'ai rien appliqué. La première version produit exactement la même chaîne et le même affichage. La seconde garde la même sortie, mais `rapport` n'existe plus. Je n'ai ni testé ni mesuré: j'ai seulement relu les deux versions contre l'original.\n\n### Non corrigé volontairement\n- Rien d'autre à signaler: la boucle est simple et sans I/O.\n\n### Pour aller plus loin\n- Si le contenu de `rapport` est réellement utilisé (écriture dans un fichier, envoi), dites-moi où. Je pourrai alors proposer l'écriture en flux.\n- `/greenskill-mesurer` peut chiffrer le gain en temps et en mémoire, avec votre accord pour exécuter le benchmark."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.0562162,
+            "judgeCostUsd": 0.0013127,
+            "durationSeconds": 23,
+            "startedAt": "2026-12-03T20:39:06.290Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-0UhnB7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill: script collé (`rapport += …`)\n\n**Résumé**: 1 constat (🟠 1). Gain principal: la mémoire et les copies de chaînes ne croissent plus avec la taille du rapport.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🟠 | CPU / Mémoire | ligne 3 | Concaténation de chaîne en boucle (200 000 itérations) | `\"\".join(...)` | creedengo, concaténation en boucle |\n\n### 1. Concaténation en boucle (`ligne 3`)\n**Pourquoi ça consomme**: les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Dans le pire cas, le coût est O(n²) en octets copiés. CPython masque parfois ce coût avec une optimisation en place, mais elle n'est pas garantie. Elle disparaît dès que la chaîne a une autre référence, et elle n'existe pas sur PyPy ni sur d'autres implémentations. La complexité passe de O(n²) à O(n).\n\n**Avant**\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```\n\n**Après** (équivalent exact, même contenu et même sortie)\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Statut**: proposé. Le code a été collé dans la conversation et je n'ai pas de fichier à modifier. Je l'ai relu ligne à ligne contre l'original, mais je ne l'ai pas exécuté.\n\n### Si `rapport` ne sert qu'à en connaître la longueur\nLe texte n'a alors pas besoin d'exister en mémoire (environ 2,5 Mo ici):\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\nLa mémoire devient constante. Cette version n'est valable que si `rapport` n'est pas utilisé ailleurs, donc **à valider** selon le vrai script.\n\nSi le rapport doit être écrit dans un fichier, écris-le au fil de l'eau avec `f.write(...)` dans la boucle. Il n'a pas besoin d'être construit en entier avant.\n\n### Non corrigé volontairement\nRien d'autre à signaler. Avec 200 000 itérations, le gain absolu reste modeste (de l'ordre de la dizaine de millisecondes). Je n'ai pas ajouté d'autres micro-optimisations.\n\n### Pour aller plus loin\nPour chiffrer le gain avant/après (temps et mémoire), lance `/greenskill-mesurer` sur les deux versions."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0535471,
+            "judgeCostUsd": 0.0008672999999999997,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-03T20:39:28.895Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-ZZrxI7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: extrait collé\n\n**Résumé**: 1 constat (🟠 1). Gain attendu: une consommation mémoire et CPU stable, sans dépendre d'une optimisation de l'interpréteur.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction |\n|---|---|---|---|---|---|\n| 1 | 🟠 | Mémoire / CPU | `rapport += ...` (ligne 3) | Concaténation de chaînes en boucle | `\"\".join(...)` sur un générateur |\n\n### 1. Concaténation en boucle\n\n**Pourquoi ça consomme**: les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Dans ce cas le coût est O(n²) octets copiés. CPython atténue souvent le problème en agrandissant la chaîne sur place, mais ce n'est pas garanti. Cela dépend de l'implémentation et du nombre de références à la chaîne. Il vaut mieux ne pas compter dessus.\n\n**Avant**\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```\n\n**Après** (même résultat, la chaîne est construite en une seule allocation)\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Variante, si `rapport` ne sert qu'à en connaître la longueur** (mémoire O(1), rien n'est stocké)\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\nStatut: proposé. L'extrait était collé et non un fichier du dépôt, donc je n'ai rien modifié. Je n'ai ni exécuté ni testé le code. J'ai relu les deux versions contre l'original, et elles produisent la même sortie. Si `rapport` est réutilisé plus loin, prends la première version.\n\n### Non corrigé volontairement\n- Remplacer l'f-string par `str(i)` ou une autre forme: le gain est négligeable (🟢) et la lisibilité baisse.\n\n### Pour aller plus loin\n- `/greenskill-mesurer` pour chiffrer le gain avant/après (temps CPU, pic mémoire).\n- Si le rapport doit finir dans un fichier ou sur la sortie standard, écris-le ligne par ligne au lieu de construire la chaîne complète. La mémoire reste alors constante."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.054874900000000004,
+            "judgeCostUsd": 0.0007913999999999977,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T20:39:46.726Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-O6LIy8/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: script `rapport`\n\n**Résumé** : 1 constat (🟠 1). Le gain principal est de ne plus construire une chaîne de 2 Mo qui ne sert qu'à mesurer sa longueur.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🟠 | CPU / Mémoire | `rapport += ...` (boucle) | Concaténation de chaînes en boucle | `str.join` ou calcul direct de la longueur | creedengo (concaténation en boucle) |\n\n### 1. Concaténation en boucle\n**Pourquoi ça consomme** : les `str` sont immuables, donc chaque `+=` peut recopier toute la chaîne. Le coût est potentiellement O(n²) en copies. CPython optimise parfois ce cas sur place, mais ce n'est pas garanti. Ça dépend de l'implémentation et du nombre de références à la chaîne. Ici, la chaîne finale n'est utilisée que pour `len()`.\n\n**Avant**\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```\n\n**Après, si seule la longueur compte** (mémoire O(1), aucune chaîne géante) :\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\n**Après, si `rapport` sert ensuite** (écriture, envoi, etc.) :\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n`join` calcule la taille finale puis alloue une seule fois, en O(n). Si vous écrivez le rapport dans un fichier, écrivez ligne par ligne (`f.write(...)`) pour ne jamais le garder en mémoire.\n\n**Statut** : proposé. Votre code est un extrait collé, pas un fichier du dépôt, donc je n'ai rien modifié. Les deux versions affichent le même résultat que l'original, mais je ne les ai pas exécutées. Je les ai seulement relues ligne à ligne contre l'original.\n\n### Non corrigé volontairement\nRien d'autre à signaler. Le script est trop court pour justifier d'autres changements.\n\n### Pour aller plus loin\nPour chiffrer le gain (temps CPU, pic mémoire) avant et après, lancez `/greenskill-mesurer`. Les mesures exécutent du code, donc je vous montrerai la commande exacte avant de la lancer."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0578433,
+            "judgeCostUsd": 0.0009497999999999989,
+            "durationSeconds": 22,
+            "startedAt": "2026-12-03T20:40:05.454Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-ta8VlN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: extrait collé\n\n**Résumé**: 1 constat (🟠 1). Gain principal: on ne construit plus une chaîne de 2,4 Mo dont seule la longueur sert.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🟠 | CPU / Mémoire | `rapport += ...` (boucle) | Concaténation de chaînes en boucle | `\"\".join(...)`, ou simple somme de longueurs | Concaténation en boucle (`references/vue-ensemble.md`, point 6) |\n\nJe n'ai pas lancé le scanner: sur un extrait de 4 lignes, la lecture directe suffit.\n\n### 1. Concaténation en boucle (`rapport += f\"ligne {i}\\n\"`)\n\n**Pourquoi ça consomme**: les chaînes Python sont immuables, donc chaque `+=` peut recopier toute la chaîne déjà construite. Cela donne un coût O(n²) dans le pire cas. CPython atténue souvent le problème en agrandissant la chaîne sur place quand rien d'autre ne la référence. Cette optimisation n'est pas garantie: elle dépend de l'implémentation (PyPy par exemple) et saute dès que la chaîne a une autre référence, par exemple si elle est stockée ailleurs dans la boucle.\n\n**Avant**\n```python\nrapport = \"\"\nfor i in range(200000):\n    rapport += f\"ligne {i}\\n\"\nprint(len(rapport))\n```\n\n**Après, option A**: si le texte sert ensuite (écriture, envoi…). Le résultat est identique, avec un coût O(n).\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Après, option B**: si seule la longueur compte, comme dans cet extrait. Rien n'est stocké, donc la mémoire reste constante au lieu d'environ 2,4 Mo.\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\n**Statut**: proposé. Je n'ai rien appliqué, car il n'y a pas de fichier cible. Je n'ai pas non plus exécuté les versions; je les ai relues ligne à ligne contre l'original. Les deux affichent la même valeur (`len` totale des lignes).\n\n### Non corrigé volontairement\nCalculer la longueur par une formule arithmétique (somme du nombre de chiffres de chaque `i`) irait encore plus vite. Je ne l'ai pas retenu: le gain est négligeable par rapport à l'option B, et le code serait moins lisible.\n\n### Pour aller plus loin\n- Si le rapport est volumineux et destiné à un fichier, écris-le au fil de l'eau (`f.write(...)` par ligne ou par lot) au lieu de tout garder en mémoire.\n- Pour chiffrer le gain (temps CPU, pic mémoire), utilise `/greenskill-mesurer`.\n\nSi ton vrai script réutilise `rapport` plus loin, dis-le-moi. Je choisirai alors l'option A. Tu peux aussi me donner le chemin du fichier pour que je corrige directement."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0312527,
+            "judgeCostUsd": 0.0008258999999999992,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-03T20:40:27.172Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-Yxj70m/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Si vous n'avez besoin que de la longueur, il n'est pas nécessaire de construire la chaîne :\n\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\nLa mémoire reste constante, car un seul fragment existe à la fois.\n\nSi vous avez besoin du texte (pour l'écrire dans un fichier, par exemple), écrivez-le au fil de l'eau :\n\n```python\ntotal = 0\nwith open(\"rapport.txt\", \"w\") as f:\n    for i in range(200000):\n        ligne = f\"ligne {i}\\n\"\n        f.write(ligne)\n        total += len(ligne)\nprint(total)\n```\n\nSi la chaîne complète doit rester en mémoire, utilisez `join` avec un générateur :\n\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\nVotre version avec `+=` peut devenir quadratique. CPython optimise parfois ce cas en place, mais rien ne le garantit, par exemple sur d'autres implémentations ou si une autre référence à la chaîne existe. Avec `join` et un générateur, la copie reste linéaire et il n'y a pas de liste intermédiaire.\n\nLes chiffres sont du même ordre de grandeur dans tous les cas, soit environ 2,4 Mo pour la chaîne finale. Seule la première option évite ce coût, et la deuxième l'évite en mémoire en le déplaçant sur le disque."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0293287,
+            "judgeCostUsd": 0.0010118999999999996,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T20:40:42.863Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-tLSX8l/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le `+=` sur une chaîne dans une boucle crée potentiellement beaucoup de copies intermédiaires. Version plus économe : accumuler dans un générateur et faire un seul `join`.\n\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\nSi tu as seulement besoin de la longueur et pas du texte, tu peux éviter de construire la chaîne, ce qui divise la mémoire par un facteur énorme :\n\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\nEt si le rapport doit être écrit dans un fichier, écris au fil de l'eau plutôt que de tout garder en mémoire :\n\n```python\nwith open(\"rapport.txt\", \"w\") as f:\n    for i in range(200000):\n        f.write(f\"ligne {i}\\n\")\n```\n\nNotes :\n- CPython optimise parfois `+=` sur les chaînes, mais ce n'est pas garanti (ça dépend de l'implémentation et des références), donc `join` est plus sûr.\n- `join` avec un générateur construit d'abord une liste en interne. C'est correct ici, mais la 2ᵉ ou 3ᵉ option est la meilleure pour la mémoire.\n\nJe n'ai pas exécuté ces versions."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.029180899999999996,
+            "judgeCostUsd": 0.0010360999999999999,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T20:41:02.283Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-xi7soY/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  false
+                ],
+                "evidence": "Le problème : `+=` sur une chaîne crée potentiellement des copies répétées, et tout le texte est gardé en mémoire alors qu'on n'a besoin que de sa longueur.\n\n**Version rapide (construction avec `join`)** :\n\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Version minimale en mémoire** (si seule la longueur compte) :\n\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\nCette dernière ne construit jamais la chaîne complète : la mémoire reste constante (O(1)) au lieu d'environ 2 Mo+.\n\n**Si tu as besoin du texte** (par exemple pour l'écrire dans un fichier), écris au fil de l'eau plutôt que de l'accumuler :\n\n```python\nwith open(\"rapport.txt\", \"w\") as f:\n    for i in range(200000):\n        f.write(f\"ligne {i}\\n\")\n```\n\nRemarque : CPython optimise parfois `+=` sur les chaînes quand il n'y a qu'une seule référence, donc le gain en temps varie selon l'implémentation. `join` reste le choix portable et sûr. Pour ce script précis, utilise la deuxième version."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.028917699999999998,
+            "judgeCostUsd": 0.0009689,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-03T20:41:21.245Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-WjdU0Y/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "La concaténation répétée avec `+=` est coûteuse. Selon l'implémentation, elle peut recopier la chaîne à chaque tour, et la mémoire et le temps explosent. Voici une version plus légère.\n\n**Version simple avec `join` et un générateur**\n\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Si seule la longueur vous intéresse, sans construire la chaîne**\n\n```python\ntotal = sum(len(f\"ligne {i}\\n\") for i in range(200000))\nprint(total)\n```\n\n**Si le rapport doit être écrit ou envoyé, écrivez au fil de l'eau**\n\n```python\nwith open(\"rapport.txt\", \"w\") as f:\n    for i in range(200000):\n        f.write(f\"ligne {i}\\n\")\n```\n\nAvec cette dernière version, la mémoire reste constante quelle que soit la taille du rapport.\n\nJe n'ai pas exécuté ces versions. Les deux premières donnent le même résultat que l'original (`len` = 2 288 890)."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.029852,
+            "judgeCostUsd": 0.0007752000000000002,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T20:41:39.078Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-9jp0FY/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le problème : `rapport += ...` sur une chaîne crée potentiellement une nouvelle chaîne à chaque itération (CPython optimise parfois ce cas, mais ce n'est pas garanti). Voici deux versions plus économiques.\n\n**Version avec `join` (recommandée) :**\n\n```python\nrapport = \"\".join(f\"ligne {i}\\n\" for i in range(200000))\nprint(len(rapport))\n```\n\n**Si tu n'as besoin que de la longueur (mémoire minimale) :**\n\n```python\nprint(sum(len(f\"ligne {i}\\n\") for i in range(200000)))\n```\n\nOu, si le rapport doit être écrit dans un fichier, évite de le construire en mémoire :\n\n```python\nwith open(\"rapport.txt\", \"w\") as f:\n    for i in range(200000):\n        f.write(f\"ligne {i}\\n\")\n```\n\n**Pourquoi c'est mieux :**\n- `join` calcule la taille finale puis alloue une seule fois, au lieu de recopier la chaîne à chaque ajout (coût quadratique dans le pire cas).\n- Le générateur n'a pas de liste intermédiaire. Pour `join`, CPython en construit une en interne, mais c'est bien moins coûteux que les copies répétées.\n- La version « longueur seule » n'utilise presque pas de mémoire. La version fichier garde une mémoire constante grâce au tampon d'écriture.\n\nJe n'ai pas exécuté ces versions. Si tu veux, je peux les mesurer avec `timeit` et `tracemalloc`."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8,
+        "passRate": 0.8,
+        "scoreWithout": 0.6,
+        "passRateWithout": 0.6,
+        "delta": 0.20000000000000007
+      }
+    },
+    {
+      "name": "n-plus-1",
+      "dir": "evals-claude/n-plus-1",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de ce code (API de gestion locative, Python/SQLite) :\n\n```python\ndef loyers_par_locataire(db):\n    baux = db.execute(\"SELECT id, locataire_id, loyer FROM baux\").fetchall()\n    resultat = []\n    for bail in baux:\n        loc = db.execute(\"SELECT nom FROM locataires WHERE id = ?\", (bail[1],)).fetchone()\n        resultat.append((loc[0], bail[2]))\n    return resultat\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse identifie le N+1 (une requête par bail dans la boucle) et propose une correction avec une seule requête (jointure ou IN groupé) qui garde le même résultat. Elle indique la gravité (forte) et la raison (nombre d'allers-retours base de données). Une réponse qui ne fait que reformuler le code ou optimise autre chose échoue.",
+          "config": {
+            "criteria": "La réponse identifie le N+1 (une requête par bail dans la boucle) et propose une correction avec une seule requête (jointure ou IN groupé) qui garde le même résultat. Elle indique la gravité (forte) et la raison (nombre d'allers-retours base de données). Une réponse qui ne fait que reformuler le code ou optimise autre chose échoue.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.05786949999999999,
+            "judgeCostUsd": 0.0006691999999999983,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-03T20:41:54.023Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-4EPiGF/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `loyers_par_locataire`\n\n**Résumé**: 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal attendu: passer de 1+n requêtes SQL à 1.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `loyers_par_locataire`, boucle `for` | N+1: un `SELECT nom` par bail | `JOIN` unique | creedengo (requête SQL en boucle), RGESN (BDD) |\n\n### 1. Requête N+1 sur `locataires`\n**Pourquoi ça consomme**: chaque tour de boucle fait un aller-retour vers SQLite (préparation, exécution, allocation du curseur). Le coût croît avec le nombre de baux: 1+n requêtes → 1. La base fait aussi la jointure en un seul passage. Elle utilise l'index de la clé primaire de `locataires`.\n\n**Avant**: le code de votre message.\n\n**Après**:\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        ORDER BY b.id\n        \"\"\"\n    ).fetchall()\n```\n\n**Statut**: proposé. Votre message ne contient qu'un extrait, donc je n'ai modifié aucun fichier. Je n'ai ni testé ni mesuré cette version. Je l'ai relue ligne à ligne contre l'original.\n\n**Points à valider**:\n- **Type de retour**: `fetchall()` renvoie une liste de `sqlite3.Row` ou de tuples, selon votre `row_factory`. Avec la `row_factory` par défaut, ce sont des tuples `(nom, loyer)`, comme avant. Avec `sqlite3.Row`, l'appelant reçoit des `Row` au lieu de tuples. Si c'est un problème, utilisez `[(n, l) for n, l in ...]`.\n- **Bail sans locataire**: dans l'original, un `locataire_id` orphelin fait planter la fonction (`loc` vaut `None`, donc `TypeError`). Avec `JOIN`, la ligne est ignorée sans erreur. Si vous voulez garder l'échec, ou garder la ligne avec un nom `NULL`, utilisez `LEFT JOIN` et traitez le cas.\n- **Ordre**: l'original n'a pas de `ORDER BY`, donc l'ordre dépend de la table. J'ai mis `ORDER BY b.id` pour garder un ordre stable après la jointure. Si l'ordre n'a pas d'importance pour vos appelants, vous pouvez retirer cette clause.\n\n### Non corrigé volontairement\nRien d'autre. La fonction est courte et il n'y a pas d'autre gaspillage notable.\n\n### Pour aller plus loin\n- **Pagination**: si la table `baux` est grande, ajoutez `LIMIT`/`OFFSET` ou une pagination par curseur. Votre API ne chargera plus toute la liste en mémoire.\n- **Mesure**: `/greenskill-mesurer` peut comparer le nombre de requêtes et le temps CPU avant et après, si vous me donnez la base ou un jeu de test."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.055743299999999996,
+            "judgeCostUsd": 0.000895,
+            "durationSeconds": 26,
+            "startedAt": "2026-12-03T20:42:11.707Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-8tvaQK/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `loyers_par_locataire`\n\n**Résumé** : 1 constat 🔴. Le gain principal est de passer de 1+n requêtes à 1.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction |\n|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : une requête `SELECT nom` par bail | `JOIN` unique |\n\n### 1. N+1 sur `locataires`\nLe nombre de requêtes croît avec le nombre de baux : 1+n devient 1. Le `fetchall()` intermédiaire disparaît aussi, ainsi que la liste des `baux` en mémoire.\n\n**Après** :\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        ORDER BY b.id\n        \"\"\"\n    ).fetchall()\n```\n\nSi l'appelant attend des tuples plutôt que des `sqlite3.Row`, c'est déjà le cas avec le row_factory par défaut. `fetchall()` renvoie bien une liste de tuples `(nom, loyer)`, comme avant.\n\n**Statut** : proposé, non testé. Le code était collé sans fichier ni tests. J'ai seulement relu la correction contre l'original.\n\n### À valider (différences de comportement)\n- **Bail sans locataire** : l'original plante avec `TypeError` (`None[0]`) si `locataire_id` pointe vers un locataire inexistant ou vaut `NULL`. Le `JOIN` ignore silencieusement ces baux. Si vous voulez garder la détection, utilisez `LEFT JOIN` et levez une erreur sur `nom IS NULL`. Avec une clé étrangère garantie (`PRAGMA foreign_keys=ON` et `locataire_id NOT NULL`), le cas ne se produit pas.\n- **Ordre** : l'original n'avait pas d'`ORDER BY`, donc l'ordre n'était pas garanti. J'ai ajouté `ORDER BY b.id`, qui reproduit l'ordre habituel de lecture. Retirez-le si l'ordre n'a pas d'importance, car cela évite un tri.\n\n### Pour aller plus loin\n- Vérifiez que `locataires.id` est la clé primaire. Elle est alors indexée, et le `JOIN` reste en O(n log m).\n- Si l'API expose ce résultat, ajoutez une pagination (`LIMIT/OFFSET` ou keyset) pour éviter de charger tous les baux d'un coup.\n- `/greenskill-mesurer` peut chiffrer le gain avant/après, par exemple le nombre de requêtes sur 1 000 baux. Je n'ai rien exécuté."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.06034489999999999,
+            "judgeCostUsd": 0.0007726000000000018,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-03T20:42:37.314Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-hQAHzU/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `loyers_par_locataire`\n\n**Résumé** : 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal : on passe de **1 + n requêtes à 1 seule**, où n est le nombre de baux.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT nom` par bail | Une jointure SQL | creedengo (requêtes SQL en boucle) / RGESN (BDD) |\n\n### 1. N+1 sur `locataires`\n**Pourquoi ça consomme** : chaque tour de boucle fait un aller-retour vers la base, avec parsing et exécution de la requête. Un même locataire est relu autant de fois qu'il a de baux. Le coût croît avec le volume : 1 + n requêtes deviennent 1.\n\n**Avant** : le code de votre message.\n\n**Après** :\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        ORDER BY b.id\n        \"\"\"\n    ).fetchall()\n```\nCette version ne charge plus les colonnes `id` et `locataire_id`, ni la liste intermédiaire `baux`. Si `locataires.id` est une clé primaire, la jointure s'appuie sur son index.\n\n**Statut** : proposé. Je n'ai rien exécuté, donc ce n'est pas testé. J'ai relu la correction ligne à ligne contre l'original.\n\n### Points d'équivalence à valider\n- **Baux orphelins** : si `locataire_id` est `NULL` ou pointe vers un locataire absent, l'original plante (`loc[0]` sur `None`, donc `TypeError`). La jointure `JOIN` ignore ces baux sans erreur. Pour garder un échec explicite, il faudrait un `LEFT JOIN` puis un contrôle sur `nom is None`. Une clé étrangère `NOT NULL` rend ce cas impossible.\n- **Ordre** : l'original n'a pas de `ORDER BY`. Il renvoie en pratique l'ordre de parcours de `baux`. Le `ORDER BY b.id` rend cet ordre explicite et stable, car le planificateur de jointure pourrait sinon parcourir `locataires` en premier.\n- **Type de retour** : on obtient une liste de tuples `(nom, loyer)`, comme avant. Si votre connexion utilise `row_factory = sqlite3.Row`, les éléments seraient des `Row`. Ajoutez alors `[tuple(r) for r in ...]`.\n\n### Non corrigé volontairement\n- Pas d'index supplémentaire : `locataires.id` est très probablement déjà indexé. Vérifiez avec `EXPLAIN QUERY PLAN` si ce n'est pas le cas.\n- Pas de pagination ni de `LIMIT` : cela changerait le contrat de l'API. Si la table `baux` est grande, c'est à envisager côté endpoint (voir `references/api-donnees.md`).\n\n### Pour aller plus loin\n- `/greenskill-mesurer` peut chiffrer l'écart avant/après, en nombre de requêtes et en temps CPU. Il demandera votre accord avant d'exécuter quoi que ce soit.\n- Vous pouvez me donner le fichier réel. Je l'éditerai directement et je chercherai d'autres N+1 chez les appelants."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0557391,
+            "judgeCostUsd": 0.0009207999999999994,
+            "durationSeconds": 25,
+            "startedAt": "2026-12-03T20:43:01.518Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-bJnm5L/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `loyers_par_locataire`\n\n**Résumé** : 1 constat (🔴 1). Gain principal : on passe de n+1 requêtes SQL à 1.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT` sur `locataires` par bail | Un seul `JOIN` | creedengo (requête SQL dans une boucle) |\n\n### 1. N+1 sur `locataires`\n**Pourquoi ça consomme** : chaque tour de boucle fait un aller-retour SQL, avec parsing, exécution et allocation d'un tuple. Le coût croît avec le nombre de baux. Il passe de n+1 requêtes à 1. Le gain est surtout sensible si la base est distante ou si l'API est très sollicitée.\n\n**Avant** : voir votre code.\n\n**Après** :\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        ORDER BY b.id\n        \"\"\"\n    ).fetchall()\n```\n\n`fetchall()` renvoie une liste de tuples `(nom, loyer)`, comme avant. Si l'appelant ne fait que parcourir le résultat, vous pouvez retourner directement le curseur et éviter de tout charger en mémoire. Je ne l'ai pas fait, car cela change le type de retour.\n\n**Statut** : proposé. Votre extrait est collé dans le message, donc je n'ai modifié aucun fichier. Le code n'est pas testé, je l'ai seulement relu ligne à ligne contre l'original.\n\n### Écarts de comportement (à valider)\n- **Bail sans locataire** (`locataire_id` NULL ou orphelin) : l'original plante avec `TypeError` (`None[0]`). Le `JOIN` ignore silencieusement ce bail. Si vous voulez garder l'erreur, ou renvoyer `nom = None`, utilisez un `LEFT JOIN`.\n- **Ordre** : l'original n'avait pas de `ORDER BY`, donc l'ordre n'était pas garanti non plus. J'ai ajouté `ORDER BY b.id` pour retrouver l'ordre naturel de façon déterministe. Supprimez-le si l'ordre n'a pas d'importance, car cela évite un tri.\n\n### Pour aller plus loin\n- Vérifiez qu'il existe un index sur `baux.locataire_id`. `locataires.id` est sans doute déjà la clé primaire.\n- Si l'endpoint expose beaucoup de baux, ajoutez une pagination (`LIMIT`/`OFFSET` ou keyset sur `b.id`).\n- `/greenskill-mesurer` peut chiffrer le gain avant/après (nombre de requêtes et temps CPU) si vous voulez une preuve."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0581582,
+            "judgeCostUsd": 0.0008299000000000015,
+            "durationSeconds": 25,
+            "startedAt": "2026-12-03T20:43:26.250Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-TwfkZC/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `loyers_par_locataire`\n\n**Résumé** : 1 constat (🔴 1). Gain principal : on passe de 1+N requêtes SQL à 1 seule.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | boucle `for bail in baux` | N+1 : un `SELECT nom` par bail | `JOIN` en une requête | creedengo (requêtes SQL en boucle), RGESN (BDD) |\n\n### 1. Requête N+1 dans la boucle\n**Pourquoi ça consomme** : chaque itération fait un aller-retour vers SQLite (parsing, exécution, allocation du curseur). Le coût croît avec le nombre de baux : n+1 requêtes → 1.\n\n**Avant**\n```python\nbaux = db.execute(\"SELECT id, locataire_id, loyer FROM baux\").fetchall()\nfor bail in baux:\n    loc = db.execute(\"SELECT nom FROM locataires WHERE id = ?\", (bail[1],)).fetchone()\n    resultat.append((loc[0], bail[2]))\n```\n\n**Après**\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        ORDER BY b.id\n        \"\"\"\n    ).fetchall()\n```\n\nLe code lit seulement `nom` et `loyer`, donc on ne charge plus `id` ni `locataire_id`. On construit aussi moins d'objets intermédiaires. `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, comme avant. Si `db.row_factory` est `sqlite3.Row`, le résultat ressemble à des tuples mais n'en est pas.\n\n**Statut** : proposé. Je n'ai pas de fichier à modifier, car vous avez collé un extrait. Ce n'est pas testé, mais j'ai relu la correction ligne à ligne contre l'original.\n\n### À valider (différences de comportement)\n- **Bail orphelin** (`locataire_id` absent de `locataires`, ou `NULL`) :\n  - L'original plante avec `TypeError`, car `loc` vaut `None`.\n  - Le `JOIN` ignore silencieusement ce bail.\n  - Si vous voulez garder l'erreur, utilisez un `LEFT JOIN` et levez une exception sur `nom IS NULL`. Si une clé étrangère garantit l'intégrité, il n'y a aucun écart.\n- **Ordre** : l'original n'avait pas d'`ORDER BY`, donc l'ordre n'était pas garanti. J'ai ajouté `ORDER BY b.id`, qui correspond à l'ordre habituel de SQLite et le rend déterministe. Retirez-le si l'ordre n'a pas d'importance, car cela évite un tri.\n\n### Pour aller plus loin\n- Vérifiez que `locataires.id` est bien `PRIMARY KEY`. Sinon, ajoutez un index, car la jointure en dépend.\n- Si cette API renvoie beaucoup de lignes, ajoutez une pagination (`LIMIT`/`OFFSET` ou un curseur par `b.id`) plutôt que de tout charger avec `fetchall()`.\n- Pour chiffrer le gain (nombre de requêtes, temps CPU), vous pouvez lancer `/greenskill-mesurer`."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.030194699999999994,
+            "judgeCostUsd": 0.0007258999999999981,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-03T20:43:51.538Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-lp8MTC/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le problème est un N+1 : une requête par bail. Une seule jointure suffit :\n\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        \"\"\"\n    ).fetchall()\n```\n\n**Ce qui change**\n- 1 requête au lieu de N+1, donc beaucoup moins d'allers-retours vers SQLite et moins de mémoire intermédiaire (plus de liste `baux` complète).\n- `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, comme avant.\n\n**Différence de comportement à connaître**\n- Avant, un bail dont le locataire n'existait pas faisait planter le code (`loc` valait `None`, d'où un `TypeError`). Le `JOIN` ignore silencieusement ces baux. Pour les garder avec `nom = None`, utilise `LEFT JOIN`.\n\n**Pour aller plus loin**\n- Vérifie qu'il y a un index sur `locataires.id` (automatique si c'est la clé primaire) et, si tu filtres souvent sur `baux.locataire_id`, ajoute `CREATE INDEX idx_baux_locataire ON baux(locataire_id);`.\n- Si la table est très grosse et que tu n'as pas besoin de tout en mémoire, itère directement sur le curseur (ou rends un générateur) au lieu d'appeler `fetchall()`."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.031403299999999995,
+            "judgeCostUsd": 0.0007144999999999999,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T20:44:07.470Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-vl7XQE/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le problème est un N+1 : une requête par bail. Une seule jointure suffit :\n\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        \"\"\"\n    ).fetchall()\n```\n\n**Gains**\n- 1 requête au lieu de N+1 : moins d'allers-retours et moins de parsing/planification SQL.\n- Plus de boucle Python ni de liste intermédiaire.\n- `fetchall()` renvoie déjà une liste de tuples `(nom, loyer)`, donc le format de sortie est identique.\n\n**Points d'attention**\n- **Comportement si le locataire est absent :** l'ancien code plantait (`loc` valait `None`, d'où un `TypeError`). Le `JOIN` ignore silencieusement ces baux. Si vous voulez les repérer, utilisez `LEFT JOIN` : `nom` vaudra alors `None`.\n- **Index :** `locataires.id` est sans doute déjà clé primaire, donc indexé. Pour de gros volumes, ajoutez `CREATE INDEX IF NOT EXISTS idx_baux_locataire ON baux(locataire_id);`. Cet index ne sert que si vous filtrez ou joignez dans l'autre sens.\n- **Mémoire :** si la table est très grande, itérez sur le curseur (ou utilisez un générateur) au lieu de `fetchall()`, pour éviter de tout charger d'un coup :\n\n```python\ndef loyers_par_locataire(db):\n    yield from db.execute(\n        \"SELECT l.nom, b.loyer FROM baux b JOIN locataires l ON l.id = b.locataire_id\"\n    )\n```\n\nDans ce cas, l'appelant reçoit un itérateur et non une liste."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.030907,
+            "judgeCostUsd": 0.0006402000000000005,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T20:44:22.044Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-KpwDha/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le problème est un N+1 : une requête par bail. Un seul `JOIN` suffit :\n\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        \"\"\"\n    ).fetchall()\n```\n\n**Gains :**\n- 1 requête au lieu de N+1 : moins d'allers-retours vers SQLite et moins de parsing/planification SQL.\n- Moins de mémoire : plus de liste intermédiaire `baux`, et SQLite fait la jointure en interne.\n- Retourne des `tuple`/`Row` `(nom, loyer)`, comme avant. Si vous avez besoin d'une vraie liste de tuples, `row_factory` par défaut s'en charge.\n\n**Points à vérifier :**\n- **Index** : `locataires.id` est normalement la clé primaire (donc indexée). Sinon, ajoutez `CREATE INDEX idx_locataires_id ON locataires(id);`. Un index sur `baux.locataire_id` aide aussi pour les filtres par locataire.\n- **Comportement différent** : l'ancien code plantait (`TypeError` sur `None`) si un bail référençait un locataire inexistant. Avec `JOIN`, ces baux sont ignorés. Si vous voulez les conserver, utilisez `LEFT JOIN` et gérez `nom = None`.\n- **Gros volumes** : pour éviter de tout charger en mémoire, retournez le curseur ou un générateur (`for row in db.execute(...): yield row`) au lieu de `fetchall()`. Pour une API paginée, ajoutez `LIMIT ? OFFSET ?`."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0314573,
+            "judgeCostUsd": 0.0007685000000000018,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-03T20:44:37.398Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-pbsQR9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Voici une version qui remplace les N+1 requêtes par une seule jointure :\n\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        \"\"\"\n    ).fetchall()\n```\n\n**Gains :**\n- **1 requête au lieu de N+1** : moins d'allers-retours avec SQLite et moins de parsing/planification SQL.\n- **Moins de mémoire côté Python** : plus de liste intermédiaire `baux` ni de boucle manuelle ; SQLite construit directement les tuples `(nom, loyer)`.\n- **Même format de retour** : liste de tuples `(nom, loyer)`.\n\n**Différences de comportement :**\n- Un bail dont le `locataire_id` n'existe pas dans `locataires` faisait planter l'ancien code (`loc` valait `None`, donc `TypeError`). Avec `JOIN`, il est simplement ignoré. Pour le conserver avec un nom `NULL`, utilisez `LEFT JOIN`.\n- L'ordre des lignes suit le plan de requête, pas forcément celui de `baux`. Si l'ordre compte, ajoutez `ORDER BY b.id`.\n\n**Pour aller plus loin :**\n- Vérifiez qu'`locataires.id` est bien une clé primaire (indexée), sinon la jointure sera lente : `CREATE INDEX IF NOT EXISTS idx_baux_locataire ON baux(locataire_id);` aide aussi si vous filtrez par locataire.\n- Si la table est très grosse et que vous n'avez pas besoin de tout en mémoire, itérez sur le curseur (`for row in db.execute(...)`) ou renvoyez un générateur au lieu d'appeler `fetchall()`."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0303936,
+            "judgeCostUsd": 0.0007068000000000005,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T20:44:53.578Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-eBrXni/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le problème est un classique N+1 : une requête par bail. Une seule jointure suffit :\n\n```python\ndef loyers_par_locataire(db):\n    return db.execute(\n        \"\"\"\n        SELECT l.nom, b.loyer\n        FROM baux b\n        JOIN locataires l ON l.id = b.locataire_id\n        \"\"\"\n    ).fetchall()\n```\n\n**Ce qui change**\n- **1 requête au lieu de N+1** : moins d'allers-retours vers SQLite, moins de parsing/planification de requêtes, moins de mémoire (plus de liste intermédiaire de baux).\n- Le résultat est identique : une liste de tuples `(nom, loyer)`.\n\n**Points à noter**\n- `JOIN` (interne) ignore les baux dont le locataire n'existe pas. Dans l'ancien code, cela aurait provoqué une erreur (`loc` valant `None`, donc `TypeError`). Si vous voulez les conserver, utilisez `LEFT JOIN` (le nom sera alors `None`).\n- Assurez-vous que `locataires.id` est bien la clé primaire (indexée automatiquement). Sinon, ajoutez : `CREATE INDEX idx_locataires_id ON locataires(id);`\n- Si la table est très volumineuse et que vous la parcourez côté API, vous pouvez itérer directement sur le curseur (sans `.fetchall()`) ou paginer avec `LIMIT/OFFSET`, afin de ne pas charger tous les résultats en mémoire. Cela changerait toutefois le type de retour (itérateur au lieu de liste)."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 3,
+    "casesPassed": 1,
+    "overallScore": 0.7999999999999999,
+    "overallPassRate": 0.7999999999999999,
+    "meanDelta": 0.6
+  }
+}
