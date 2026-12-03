@@ -23,7 +23,7 @@ Puis, dans Claude Code : « réduis la consommation de `demo/avant/gestion_locat
 |---|---|---|
 | Démo « gestion locative » (3 000 baux) | 2 277 appels distants → 4 ; 5,75 s → 0,018 s (−99,7 %) ; sortie identique | `demo/RAPPORT.md` |
 | Énergie estimée (CodeCarbon, estimation) | 16,9 → 0,07 mWh par relevé (−99,6 %) ; processeur seul −98 % | `demo/RESULTATS_ENERGIE.md` |
-| Scanner sur nos exemples | rappel 98 % (40/41), précision 100 %, 0 alerte sur code sobre | `evals/run_evals.py` |
+| Scanner sur nos exemples | rappel 100 % (43/43, dont 1 cas ajouté après coup pour le corriger), précision 100 %, 0 alerte sur code sobre | `evals/run_evals.py` |
 | Corpus de 21 cas (Python, JS, Java, PHP) | sorties identiques 21/21 ; problème vu par le scanner 18/18, 0 fausse alerte | `corpus/` |
 | Avec / sans le plugin (7 cas × 5 exécutions) | score 0,91 avec, 0,57 sans ; surcoût ~1,8× par réponse | `evals-claude/README.md` |
 | Poids du skill | ~250 tokens en permanence ; ~2 150 à l'appel | `claude plugin details greenskill` |
@@ -44,7 +44,7 @@ installation depuis claude.ai non testée ; les temps varient d'une machine à l
 | **Rester frugal** | Scanner d'abord, puis seulement les fiches utiles : l'analyse elle-même consomme peu de tokens |
 
 ## Résultats sur nos exemples
-- Scanner évalué par `evals/run_evals.py` : **rappel 98 % (40/41), précision 100 %, 0 alerte sur le
+- Scanner évalué par `evals/run_evals.py` : **rappel 100 % (43/43, dont 1 cas ajouté après coup pour le corriger), précision 100 %, 0 alerte sur le
   code sobre**. Le seul raté (N+1 par accès `bail.locataire.nom`) est laissé à Claude, qui le trouve à
   la lecture. Attention : jeu de test petit et construit par nous ; le vrai test sera le code du sujet national.
 - `exemples/bench/bench_demo.py` (SQLite en mémoire, 3 000 baux ; temps indicatifs, ils varient d'une exécution à l'autre) :

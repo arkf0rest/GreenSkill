@@ -78,3 +78,9 @@ Fichiers, connexions, sessions sans `with` → `with open(...) as f:`, `with Ses
 `@lru_cache(maxsize=None)` ou `@functools.cache` garde chaque résultat pour toujours : avec des arguments
 très variés (identifiants, dates), la mémoire grossit sans fin. Corriger en bornant : `@lru_cache(maxsize=1024)`.
 Garder tel quel si les arguments sont peu nombreux et connus (énumération, constantes) ; le dire dans le rapport.
+
+## PY9 🟠 Relation paresseuse dans une boucle (Django, règle `FK-LAZY`)
+`for bail in Bail.objects.all(): ... bail.locataire.nom` : sans `select_related`, chaque accès à la clé
+étrangère déclenche une requête (N+1 caché, aucun `.objects` visible dans la boucle). Corriger avec
+`Bail.objects.select_related("locataire")` (clé étrangère) ou `prefetch_related(...)` (liste / many-to-many).
+Le scanner ne le signale que si le fichier n'utilise aucun préchargement ; à confirmer en lisant le modèle.

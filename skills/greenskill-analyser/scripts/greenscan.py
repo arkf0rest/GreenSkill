@@ -277,6 +277,7 @@ REFERENCES = {
     "NO-PAGINATION": "creedengo EC13/GCI13, EC24/GCI24 · RGESN Backend",
     "NO-CACHE": "RGESN Backend / Frontend",
     "CACHE-UNBOUNDED": "creedengo EC89 · RGESN Backend",
+    "FK-LAZY": "creedengo EC72/GCI72 · RGESN Backend",
     "LOG-DEBUG": "RGESN Backend (rétention des données)",
     "NESTED-LOOP": "RGESN Backend",
 }
@@ -434,6 +435,27 @@ def analyser_fichier(chemin):
                 "categorie": cat, "message": msg, "correction": fix,
                 "extrait": ligne.strip()[:160],
             })
+    # Django/SQLAlchemy : accès à une relation sur chaque élément d'un QuerySet sans préchargement
+    if lang == "python" and not re.search(r"select_related|prefetch_related|joinedload|selectinload", "\n".join(lignes)):
+        variables = {}
+        for i, ligne in enumerate(lignes):
+            m = re.match(r"\s*for\s+(\w+)\s+in\s+[\w.]+\.objects\.(?:all|filter|exclude)\(", ligne)
+            if m:
+                variables[m.group(1)] = i
+        for i, ligne in enumerate(lignes):
+            code = strip_comment(ligne, "python")
+            if prof[i] == 0 or "greenskill: ignore" in ligne or "greenskill-ignore" in ligne:
+                continue
+            for var, debut in variables.items():
+                if i > debut and re.search(r"\b%s\.(?!objects\b)\w+\.(?!objects\b)\w+" % re.escape(var), code) \
+                        and not any(c["ligne"] == i + 1 and c["regle"] == "DB-LOOP" for c in constats):
+                    constats.append({
+                        "reference": REFERENCES["FK-LAZY"],
+                        "fichier": chemin, "ligne": i + 1, "regle": "FK-LAZY", "gravite": "moyenne", "categorie": "BDD",
+                        "message": f"Accès à une relation de « {var} » dans la boucle : une requête par élément si la clé étrangère n'est pas préchargée",
+                        "correction": "select_related('relation') (clé étrangère) ou prefetch_related('relation') (liste)",
+                        "extrait": ligne.strip()[:160]})
+                    break
     # boucles imbriquées (O(n²) potentiel)
     for i, ligne in enumerate(lignes):
         if prof[i] >= 2 and i > 0 and prof[i - 1] < prof[i]:
