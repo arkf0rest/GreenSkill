@@ -1,0 +1,25 @@
+# GitHub Action GreenSkill : à copier dans .github/workflows/greenskill.yml du dépôt du projet.
+# Échoue si une piste 🔴 (requête/appel réseau/I-O dans une boucle…) est introduite.
+# Les faux positifs assumés se marquent dans le code avec le commentaire « greenskill: ignore ».
+name: GreenSkill
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  eco-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan d'éco-conception
+        run: |
+          set +e
+          echo '## 🌱 GreenSkill' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python3 .claude/skills/greenskill-analyser/scripts/greenscan.py . --fail-on forte | tee -a "$GITHUB_STEP_SUMMARY"
+          status=${PIPESTATUS[0]}
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $status

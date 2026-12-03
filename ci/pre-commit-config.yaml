@@ -1,0 +1,11 @@
+# Hook pre-commit GreenSkill : à fusionner dans .pre-commit-config.yaml du dépôt,
+# puis `pip install pre-commit && pre-commit install`.
+# Analyse seulement les fichiers du commit et bloque s'il reste une piste 🔴.
+repos:
+  - repo: local
+    hooks:
+      - id: greenskill
+        name: GreenSkill (éco-conception)
+        entry: python3 .claude/skills/greenskill-analyser/scripts/greenscan.py --min-gravite forte --fail-on forte
+        language: system
+        files: \.(py|js|jsx|ts|tsx|vue|svelte|php|cs|java|kt|sql|html|twig|cshtml)$

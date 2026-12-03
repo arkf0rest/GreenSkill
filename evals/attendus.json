@@ -1,0 +1,156 @@
+{
+ "_doc": "Vérité terrain annotée à la main : problèmes réels attendus par fichier. Les fichiers de evals/pieges/ et exemples/apres/ ne doivent produire aucune piste 🔴/🟠 (hors lignes marquées « greenskill: ignore »).",
+ "attendus": {
+  "exemples/avant/LotsService.cs": [
+   {
+    "ligne": 13,
+    "regle": "DB-LOOP"
+   },
+   {
+    "ligne": 14,
+    "regle": "NET-NEWCLIENT"
+   },
+   {
+    "ligne": 15,
+    "regle": "BLOCKING-ASYNC"
+   },
+   {
+    "ligne": 15,
+    "regle": "NET-LOOP"
+   },
+   {
+    "ligne": 16,
+    "regle": "REGEX-LOOP"
+   },
+   {
+    "ligne": 17,
+    "regle": "STR-CONCAT"
+   },
+   {
+    "ligne": 18,
+    "regle": "DB-SAVE-LOOP"
+   }
+  ],
+  "exemples/avant/ProprietaireController.php": [
+   {
+    "ligne": 7,
+    "regle": "ORM-ALL"
+   },
+   {
+    "ligne": 8,
+    "regle": "ORM-COUNT"
+   },
+   {
+    "ligne": 9,
+    "regle": "DB-LOOP"
+   },
+   {
+    "ligne": 10,
+    "regle": "LIN-SEARCH"
+   },
+   {
+    "ligne": 11,
+    "regle": "STR-CONCAT"
+   },
+   {
+    "ligne": 14,
+    "regle": "SQL-FUNC-COL"
+   },
+   {
+    "ligne": 14,
+    "regle": "SQL-LIKE"
+   },
+   {
+    "ligne": 14,
+    "regle": "SQL-STAR"
+   }
+  ],
+  "exemples/avant/QuittanceService.java": [
+   {
+    "ligne": 5,
+    "regle": "DB-LOOP"
+   },
+   {
+    "ligne": 6,
+    "regle": "REGEX-LOOP"
+   },
+   {
+    "ligne": 7,
+    "regle": "STR-CONCAT"
+   }
+  ],
+  "exemples/avant/biens.js": [
+   {
+    "ligne": 1,
+    "regle": "HEAVY-IMPORT"
+   },
+   {
+    "ligne": 6,
+    "regle": "NET-LOOP"
+   },
+   {
+    "ligne": 7,
+    "regle": "LIN-SEARCH"
+   },
+   {
+    "ligne": 12,
+    "regle": "IMG-LAZY"
+   },
+   {
+    "ligne": 12,
+    "regle": "IMG-SIZE"
+   },
+   {
+    "ligne": 12,
+    "regle": "STR-CONCAT"
+   },
+   {
+    "ligne": 14,
+    "regle": "POLLING"
+   },
+   {
+    "ligne": 15,
+    "regle": "CLONE-JSON"
+   }
+  ],
+  "exemples/avant/rapport_loyers.py": [
+   {
+    "ligne": 8,
+    "regle": "ORM-ALL"
+   },
+   {
+    "ligne": 9,
+    "regle": "LIN-SEARCH"
+   },
+   {
+    "ligne": 10,
+    "regle": "DB-LOOP",
+    "note": "N+1 par accès à bail.locataire : invisible ligne à ligne, attendu de Claude, pas du scanner"
+   },
+   {
+    "ligne": 11,
+    "regle": "DB-LOOP"
+   },
+   {
+    "ligne": 12,
+    "regle": "REGEX-LOOP"
+   },
+   {
+    "ligne": 14,
+    "regle": "NET-LOOP"
+   },
+   {
+    "ligne": 15,
+    "regle": "STR-CONCAT"
+   },
+   {
+    "ligne": 16,
+    "regle": "IO-LOOP"
+   }
+  ]
+ },
+ "sans_alerte": [
+  "evals/pieges",
+  "exemples/apres"
+ ]
+}
