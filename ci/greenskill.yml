@@ -23,3 +23,8 @@ jobs:
           status=${PIPESTATUS[0]}
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+      # Option : n'afficher que les problèmes introduits par la PR, et les publier dans l'onglet « Code scanning » :
+      #   python3 skills/greenskill-analyser/scripts/greenscan.py . --changed-only origin/${{ github.base_ref }} --sarif greenskill.sarif
+      #   puis l'étape github/codeql-action/upload-sarif@v3 avec sarif_file: greenskill.sarif
+      #   (checkout avec fetch-depth: 0 ; permissions: security-events: write)

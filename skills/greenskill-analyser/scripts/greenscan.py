@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 
 EXTENSIONS = {
@@ -464,6 +465,56 @@ def parcourir(cibles):
             print(f"[greenscan] introuvable : {cible}", file=sys.stderr)
 
 
+def lignes_modifiees(base):
+    """{chemin absolu: {numéros de lignes ajoutées/modifiées}} d'après `git diff -U0 <base>` (+ fichiers non suivis)."""
+    def git(*a):
+        return subprocess.run(["git", *a], capture_output=True, text=True, timeout=30)
+    racine = git("rev-parse", "--show-toplevel")
+    if racine.returncode != 0:
+        raise SystemExit("[greenscan] --changed-only demande un dépôt git")
+    racine = racine.stdout.strip()
+    res, courant = {}, None
+    diff = git("diff", "-U0", "--no-color", base, "--")
+    if diff.returncode != 0:
+        raise SystemExit(f"[greenscan] git diff a échoué : {diff.stderr.strip()[:200]}")
+    for l in diff.stdout.splitlines():
+        if l.startswith("+++ "):
+            courant = None if l.endswith("/dev/null") else os.path.join(racine, l[6:])
+        elif l.startswith("@@") and courant:
+            m = re.search(r"\+(\d+)(?:,(\d+))?", l)
+            debut, n = int(m.group(1)), int(m.group(2) or 1)
+            res.setdefault(courant, set()).update(range(debut, debut + n))
+    for f in git("ls-files", "--others", "--exclude-standard").stdout.splitlines():
+        res[os.path.join(racine, f)] = None  # fichier neuf : toutes les lignes comptent
+    return res
+
+
+def filtrer_modifiees(constats, modifiees):
+    gardes = []
+    for c in constats:
+        ch = os.path.abspath(c["fichier"])
+        if ch in modifiees and (modifiees[ch] is None or c["ligne"] in modifiees[ch]):
+            gardes.append(c)
+    return gardes
+
+
+def en_sarif(constats):
+    """Format SARIF 2.1.0 (onglet « Code scanning » de GitHub, éditeurs)."""
+    niveau = {"forte": "error", "moyenne": "warning", "faible": "note"}
+    regles = {}
+    for c in constats:
+        regles.setdefault(c["regle"], {"id": c["regle"], "shortDescription": {"text": c["message"]},
+                                       "help": {"text": c["correction"]},
+                                       "properties": {"categorie": c["categorie"], "reference": c.get("reference", "")}})
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{
+        "tool": {"driver": {"name": "GreenSkill", "informationUri": "https://github.com/arkf0rest/GreenSkill",
+                            "rules": list(regles.values())}},
+        "results": [{"ruleId": c["regle"], "level": niveau[c["gravite"]],
+                     "message": {"text": f"{c['message']} → {c['correction']}"},
+                     "locations": [{"physicalLocation": {"artifactLocation": {"uri": c["fichier"].replace(os.sep, "/")},
+                                                          "region": {"startLine": c["ligne"]}}}]} for c in constats]}]}
+
+
 def main():
     try:  # emojis lisibles aussi sur une console Windows
         sys.stdout.reconfigure(encoding="utf-8")
@@ -475,6 +526,9 @@ def main():
     p.add_argument("--min-gravite", choices=list(GRAVITE_ORDRE), default="faible")
     p.add_argument("--fail-on", choices=list(GRAVITE_ORDRE),
                    help="code de sortie 1 si au moins une piste de cette gravité ou plus (CI, pre-commit)")
+    p.add_argument("--sarif", metavar="FICHIER", help="écrit aussi un rapport SARIF 2.1.0 (GitHub Code scanning)")
+    p.add_argument("--changed-only", nargs="?", const="HEAD", metavar="BASE",
+                   help="ne garde que les pistes sur les lignes modifiées depuis BASE (défaut HEAD) : PR et pre-commit")
     args = p.parse_args()
 
     seuil = GRAVITE_ORDRE[args.min_gravite]
@@ -483,7 +537,12 @@ def main():
     for chemin in parcourir(args.cibles):
         nb_fichiers += 1
         tous.extend(c for c in analyser_fichier(chemin) if GRAVITE_ORDRE[c["gravite"]] <= seuil)
+    if args.changed_only:
+        tous = filtrer_modifiees(tous, lignes_modifiees(args.changed_only))
     tous.sort(key=lambda c: (GRAVITE_ORDRE[c["gravite"]], c["fichier"], c["ligne"]))
+    if args.sarif:
+        with open(args.sarif, "w", encoding="utf-8") as f:
+            json.dump(en_sarif(tous), f, ensure_ascii=False, indent=1)
 
     if args.json:
         json.dump({"fichiers_analyses": nb_fichiers, "constats": tous}, sys.stdout, ensure_ascii=False, indent=2)
