@@ -18,8 +18,8 @@ immobilière : je n'ai pas pu cloner un dépôt GitHub tiers depuis cet environn
 
 **Lecture honnête** : sur ce projet, la quasi-totalité des 16 lectures signalées sont de vraies requêtes dans une
 boucle. En revanche, seuls **6 endroits** méritent une correction ; les 43 écritures sont presque toutes légitimes
-(mise à jour de chaque objet avec ses signaux et son historique). Le scanner sur-signale les écritures en 🔴 : il
-faudrait les passer en 🟠 « à valider » (à faire). Ces comptes viennent d'un tri manuel sur ce seul projet.
+(mise à jour de chaque objet avec ses signaux et son historique). Le scanner sur-signalait les écritures en 🔴 : elles sont
+désormais en 🟠 « à valider » (corrigé ensuite : 🔴 64 → 22 sur ce projet). Ces comptes viennent d'un tri manuel sur ce seul projet.
 
 ## Les 6 endroits à corriger (non appliqués, non mesurés)
 1. `views/staff.py:1653-1655` : tableau de bord, 3 `count()` par file → `3 × n` requêtes. Un seul `annotate(Count(..., filter=Q(...)))`
@@ -37,7 +37,7 @@ faudrait les passer en 🟠 « à valider » (à faire). Ces comptes viennent d'
 Hors de ces 6 : `webhooks.py:34,60` envoie les webhooks l'un après l'autre (🔴 `NET-LOOP`) ; le nombre d'URL est petit, gain faible.
 
 ## Ce que ça apprend sur GreenSkill
-- Le scanner trouve de vrais N+1 sur du code inconnu, mais **ne distingue pas** lecture et écriture : à améliorer.
+- Le scanner trouve de vrais N+1 sur du code inconnu ; il ne distinguait pas lecture et écriture : corrigé pour Python (écriture par objet = 🟠 « à valider »).
 - Il avait 6 fausses pistes sur ce projet (compréhensions et `for` multilignes) : corrigées, avec un piège ajouté dans
   `evals/pieges/iterable_une_fois.py`. Les évals et le corpus restent à 100 % (43/43 et 18/18) ; mais ces
   corrections viennent de ce projet, donc rejouer sur un deuxième projet serait le vrai test.

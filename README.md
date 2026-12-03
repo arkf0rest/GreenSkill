@@ -130,7 +130,7 @@ Puis dans Claude Code : `/greenskill-analyser src/ --rapport`, et `/greenskill-m
 
 ## Commandes utiles
 ```bash
-python3 skills/greenskill-analyser/scripts/greenscan.py exemples/avant                 # 33 pistes (🔴 9, 🟠 16, 🟢 8)
+python3 skills/greenskill-analyser/scripts/greenscan.py exemples/avant                 # 34 pistes (🔴 9, 🟠 17, 🟢 8)
 python3 skills/greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte  # 1 piste 🟢, code 0
 python3 evals/run_evals.py                                                       # rappel / précision
 python3 exemples/bench/bench_demo.py                                             # gains chiffrés
