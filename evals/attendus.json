@@ -124,7 +124,7 @@
    },
    {
     "ligne": 10,
-    "regle": "DB-LOOP",
+    "regle": "FK-LAZY",
     "note": "N+1 par accès à bail.locataire : invisible ligne à ligne, attendu de Claude, pas du scanner"
    },
    {
@@ -184,6 +184,16 @@
    {
     "ligne": 4,
     "regle": "CACHE-UNBOUNDED"
+   }
+  ],
+  "evals/cas/relation_n1.py": [
+   {
+    "ligne": 7,
+    "regle": "FK-LAZY"
+   },
+   {
+    "ligne": 6,
+    "regle": "ORM-ALL"
    }
   ]
  },

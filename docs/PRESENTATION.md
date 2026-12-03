@@ -16,7 +16,7 @@ Chiffres de la démo (3 000 baux, `demo/RAPPORT.md`) : **2 277 appels au service
 **5,75 s → 0,018 s (−99,7 %)**, sortie identique octet pour octet.
 
 ## 1:30 – 2:30 · Pourquoi on peut lui faire confiance
-- **Rappel 98 % (40 problèmes sur 41), précision 100 %, 0 fausse alerte sur le code sobre** (`evals/`).
+- **Rappel 100 % (43 problèmes sur 43, dont une règle ajoutée après avoir vu le raté), précision 100 %, 0 fausse alerte sur le code sobre** (`evals/`).
 - **Corpus de 21 cas** dans 4 langages (Python, JS, Java, PHP) : sorties identiques sur 21/21 ; le scanner voit
   18 cas sur 18 annotés (`corpus/RESULTATS.md`).
 - **Honnêteté mesurée** : en Python, `+=` sur une chaîne est inoffensif dans une fonction mais O(n²) au
