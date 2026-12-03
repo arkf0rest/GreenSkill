@@ -17,7 +17,7 @@ Deux skills complémentaires :
 | **Prouver** | `greenmesure.py` : médiane sur n exécutions, processus neufs, énergie RAPL ; démo chiffrée dans `exemples/bench/` |
 | **Justifier** | Règles reliées à **creedengo** (ex-ecoCode, Green Code Initiative : EC72 SQL en boucle, EC74 `SELECT *`, EC75 concaténation…) et à la thématique **RGESN 2024** |
 | **Fiabiliser** | `evals/` : vérité terrain annotée, rappel/précision, pièges anti-faux-positifs, 4 scénarios de test du skill |
-| **Protéger** | `--fail-on forte` + GitHub Action + hook pre-commit ; faux positifs assumés avec `greenskill: ignore` |
+| **Protéger** | `--fail-on forte`, `--changed-only` (seulement les lignes de la PR), `--sarif` (Code scanning GitHub), GitHub Action + hook pre-commit ; faux positifs assumés avec `greenskill: ignore` |
 | **S'adapter** | `profil_projet.py` génère `references/projet.md` (stack, idiomes, comptage des requêtes) en une commande |
 | **Rester frugal** | Scanner d'abord, puis seulement les fiches utiles : l'analyse elle-même consomme peu de tokens |
 

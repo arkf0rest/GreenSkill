@@ -13,7 +13,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tests de sécurité (mesure bornée, scanner en lecture seule)
-        run: python3 tests/test_securite.py
+        run: |
+          python3 tests/test_securite.py
+          python3 tests/test_sortie.py
       - name: Rappel / précision du scanner
         run: python3 evals/run_evals.py
       - name: Détection sur le corpus
