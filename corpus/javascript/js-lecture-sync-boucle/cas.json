@@ -1,0 +1,9 @@
+{
+ "id": "js-lecture-sync-boucle",
+ "langage": "javascript",
+ "titre": "Fichier de configuration relu à chaque itération",
+ "regle_scanner": "IO-LOOP",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "lectures_fichier"
+}

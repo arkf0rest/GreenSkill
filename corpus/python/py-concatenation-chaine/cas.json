@@ -1,0 +1,9 @@
+{
+ "id": "py-concatenation-chaine",
+ "langage": "python",
+ "titre": "Concaténation en boucle au niveau module (variable globale) : O(n²), l'optimisation de CPython ne s'applique pas",
+ "regle_scanner": "STR-CONCAT",
+ "creedengo": "EC75",
+ "gain_attendu": "fort",
+ "metrique_principale": "temps"
+}

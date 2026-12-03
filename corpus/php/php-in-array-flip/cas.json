@@ -1,0 +1,9 @@
+{
+ "id": "php-in-array-flip",
+ "langage": "php",
+ "titre": "in_array dans une boucle, O(n·m)",
+ "regle_scanner": "LIN-SEARCH",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "temps"
+}

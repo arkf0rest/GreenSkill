@@ -16,6 +16,8 @@ jobs:
         run: python3 tests/test_securite.py
       - name: Rappel / précision du scanner
         run: python3 evals/run_evals.py
+      - name: Détection sur le corpus
+        run: python3 corpus/detection.py
       - name: Les versions corrigées ne contiennent plus de problème grave
         run: python3 skills/greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte
       - name: Démo de mesure

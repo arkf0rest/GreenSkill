@@ -1,0 +1,9 @@
+{
+ "id": "java-concat-stringbuilder",
+ "langage": "java",
+ "titre": "Concaténation de String en boucle : O(n²) octets copiés",
+ "regle_scanner": "STR-CONCAT",
+ "creedengo": "EC75",
+ "gain_attendu": "fort",
+ "metrique_principale": "boucle_ms"
+}

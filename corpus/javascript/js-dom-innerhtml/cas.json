@@ -1,0 +1,9 @@
+{
+ "id": "js-dom-innerhtml",
+ "langage": "javascript",
+ "titre": "innerHTML += en boucle : le navigateur ré-analyse toute la liste à chaque tour (DOM simulé)",
+ "regle_scanner": "STR-CONCAT",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "octets_reanalyses"
+}

@@ -1,0 +1,9 @@
+{
+ "id": "py-appartenance-liste",
+ "langage": "python",
+ "titre": "Test d'appartenance à une liste dans une boucle, O(n·m)",
+ "regle_scanner": "LIN-SEARCH",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "temps"
+}

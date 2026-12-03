@@ -1,0 +1,9 @@
+{
+ "id": "php-count-boucle",
+ "langage": "php",
+ "titre": "count() recalculé dans la condition du for (PHP l'optimise partiellement)",
+ "regle_scanner": "LOOP-INVARIANT",
+ "creedengo": "EC3",
+ "gain_attendu": "faible",
+ "metrique_principale": "temps"
+}

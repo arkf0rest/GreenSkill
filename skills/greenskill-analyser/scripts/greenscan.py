@@ -84,7 +84,7 @@ RULES = [
     ("DB-LOOP", {"csharp"}, r"(\.(Find|FindAsync|FirstOrDefault|FirstOrDefaultAsync|SingleOrDefault|SingleOrDefaultAsync|ExecuteReader|ExecuteNonQuery|ExecuteScalar|Query|QueryAsync)\s*\()",
      True, "forte", "BDD", "Requête/écriture BDD dans une boucle (N+1 probable)",
      "Include/projection, Where(ids.Contains), SaveChanges hors boucle"),
-    ("DB-LOOP", {"java"}, r"(\.(findById|findBy\w+|getOne|getReferenceById|save|executeQuery|executeUpdate|createQuery|query|queryForObject)\s*\()",
+    ("DB-LOOP", {"java"}, r"((\.|\b)(findById|findBy\w+)\s*\(|\.(getOne|getReferenceById|save|executeQuery|executeUpdate|createQuery|query|queryForObject)\s*\()",
      True, "forte", "BDD", "Requête/écriture BDD dans une boucle (N+1 probable)",
      "findAllById, join fetch / @EntityGraph, saveAll + batch"),
     ("DB-SAVE-LOOP", {"csharp"}, r"\.SaveChanges(Async)?\s*\(",
@@ -96,8 +96,8 @@ RULES = [
      True, "moyenne", "Mémoire", "Concaténation de chaîne en boucle (copie O(n²))",
      "StringBuilder / string.Join / Collectors.joining"),
     ("STR-CONCAT", {"python"}, r"\b\w+\s*\+=\s*(f?[\"']|str\(|\w+\s*\+\s*[\"'])",
-     True, "faible", "Mémoire", "Concaténation de chaîne en boucle (optimisée par CPython, gain faible)",
-     "''.join(...) surtout hors CPython (PyPy) ; mesurer avant de changer"),
+     True, "faible", "Mémoire", "Concaténation de chaîne en boucle (sans effet dans une fonction locale ; O(n²) au niveau module ou sur un attribut)",
+     "''.join(...) si la variable est globale / un attribut ; sinon mesurer avant de changer"),
     ("STR-CONCAT", {"php"}, r"\$\w+\s*\.=",
      True, "faible", "Mémoire", "Concaténation de chaîne en boucle",
      "Tableau + implode, ou écriture en flux si gros volume"),
@@ -106,12 +106,18 @@ RULES = [
      "Construire une fois (map().join('')) ou DocumentFragment"),
 
     # --- Recherche linéaire en boucle ---
+    ("AWAIT-LOOP", {"js"}, r"\bawait\s+(?!Promise\.|null\b)", True, "moyenne", "Réseau",
+     "await dans une boucle : les appels sont exécutés l'un après l'autre (latence × n)",
+     "Si les itérations sont indépendantes : un appel groupé (batch) ou Promise.all borné"),
     ("LIN-SEARCH", {"js"}, r"\.(includes|indexOf|find|findIndex)\s*\(",
      True, "moyenne", "CPU", "Recherche linéaire dans une boucle (O(n·m))",
      "Construire un Set/Map hors de la boucle"),
     ("LIN-SEARCH", {"python"}, r"\bif\s+.+\s+(not\s+)?in\s+(self\.)?\w*(list|liste|ids|items|elements|values|tab)\w*\s*:",
      True, "moyenne", "CPU", "Test d'appartenance à une liste dans une boucle (O(n·m))",
      "Convertir en set() hors de la boucle"),
+    ("LIN-SEARCH", {"python"}, r"\bif\s+[\w.\[\]'\"]+\s+(not\s+)?in\s+(self\.)?\w+\s*[:\])}]",
+     True, "faible", "CPU", "Test d'appartenance dans une boucle : vérifier que la collection est un set ou un dict, pas une liste",
+     "Convertir en set() hors de la boucle si c'est une liste"),
     ("LIN-SEARCH", {"php"}, r"\b(in_array|array_search)\s*\(",
      True, "moyenne", "CPU", "in_array/array_search dans une boucle (O(n·m))",
      "array_flip puis isset()"),
@@ -242,6 +248,7 @@ REFERENCES = {
     "DB-SAVE-LOOP": "creedengo EC72/GCI72 · RGESN Backend",
     "STR-CONCAT": "creedengo EC75/GCI75 · RGESN Backend",
     "LIN-SEARCH": "RGESN Backend",
+    "AWAIT-LOOP": "RGESN Backend",
     "REGEX-LOOP": "creedengo EC77/GCI77 (Java) · RGESN Backend",
     "ALLOC-LOOP": "RGESN Backend",
     "CLONE-JSON": "RGESN Frontend",
@@ -275,7 +282,7 @@ COMPILED = [(rid, langs, re.compile(rx), loop, grav, cat, msg, fix)
 
 # Si la règle de gauche touche une ligne, les règles de droite sont redondantes.
 MASQUES = {
-    "NET-LOOP": ["DB-LOOP", "LIN-SEARCH"],
+    "NET-LOOP": ["DB-LOOP", "LIN-SEARCH", "AWAIT-LOOP"],
     "DB-SAVE-LOOP": ["DB-LOOP"],
     "DB-LOOP": ["LIN-SEARCH"],
 }
@@ -357,6 +364,31 @@ def lignes_en_boucle(lignes, lang):
     return prof
 
 
+# Noms déclarés comme ensembles / dictionnaires dans le fichier : un test d'appartenance dessus est O(1).
+ENSEMBLES = {
+    "python": re.compile(r"\b(\w+)\s*(?::[^=\n]+)?=\s*(set\(|frozenset\(|dict\(|\{)"),
+    "js": re.compile(r"\b(?:const|let|var)\s+(\w+)\s*=\s*new\s+(?:Set|Map)\b"),
+    "java": re.compile(r"\b(?:Set|HashSet|TreeSet|LinkedHashSet|Map|HashMap|TreeMap)\s*(?:<[^>]*>)?\s+(\w+)\s*[=;]|\b(\w+)\s*=\s*new\s+(?:Hash|Tree|LinkedHash)(?:Set|Map)\b"),
+    "csharp": re.compile(r"\b(?:HashSet|Dictionary|SortedSet|ISet|IDictionary)\s*<[^>]*>\s+(\w+)\b|\b(\w+)\s*=\s*new\s+(?:HashSet|Dictionary)\b"),
+    "php": re.compile(r"\$(\w+)\s*=\s*array_(?:flip|fill_keys|count_values)\("),
+}
+
+
+def noms_ensembles(lignes, lang):
+    rx = ENSEMBLES.get(lang)
+    noms = set()
+    if rx:
+        for l in lignes:
+            for m in rx.finditer(l):
+                noms.update(g for g in m.groups() if g and not g.endswith("("))
+    return noms
+
+
+def recherche_sur_ensemble(code, noms):
+    return any(re.search(r"\b%s\b\s*(\.\s*(contains|has|includes|containsKey|Contains|ContainsKey)\s*\(|\s*\[)|\bin\s+%s\b|isset\(\s*\$%s\b"
+                         % (re.escape(n), re.escape(n), re.escape(n)), code) for n in noms)
+
+
 def analyser_fichier(chemin):
     lang = langage_de(chemin)
     if lang is None:
@@ -367,6 +399,7 @@ def analyser_fichier(chemin):
     except OSError:
         return []
     prof = lignes_en_boucle(lignes, lang)
+    ensembles = noms_ensembles(lignes, lang)
     constats = []
     for i, ligne in enumerate(lignes):
         code = strip_comment(ligne, lang)
@@ -380,6 +413,8 @@ def analyser_fichier(chemin):
                 continue
             if rx.search(code):
                 hits[rid] = (grav, cat, msg, fix)
+        if "LIN-SEARCH" in hits and ensembles and recherche_sur_ensemble(code, ensembles):
+            del hits["LIN-SEARCH"]  # recherche sur un set / dict déclaré dans le fichier : O(1)
         # une même ligne ne doit pas produire plusieurs constats redondants
         for fort, faibles in MASQUES.items():
             if fort in hits:

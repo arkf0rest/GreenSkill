@@ -1,0 +1,9 @@
+{
+ "id": "java-contains-hashset",
+ "langage": "java",
+ "titre": "List.contains dans une boucle, O(n·m)",
+ "regle_scanner": "LIN-SEARCH",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "boucle_ms"
+}

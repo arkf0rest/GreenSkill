@@ -1,0 +1,9 @@
+{
+ "id": "py-lecture-integrale",
+ "langage": "python",
+ "titre": "Fichier entier chargé en mémoire au lieu d'être lu ligne à ligne",
+ "regle_scanner": "IO-READALL",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "pic_memoire_ko"
+}

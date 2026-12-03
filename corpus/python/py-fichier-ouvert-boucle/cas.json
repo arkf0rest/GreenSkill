@@ -1,0 +1,9 @@
+{
+ "id": "py-fichier-ouvert-boucle",
+ "langage": "python",
+ "titre": "Fichier ouvert et fermé à chaque ligne",
+ "regle_scanner": "IO-LOOP",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "ouvertures_fichier"
+}

@@ -1,0 +1,9 @@
+{
+ "id": "py-n-plus-1",
+ "langage": "python",
+ "titre": "N+1 : une requête client par commande",
+ "regle_scanner": "DB-LOOP",
+ "creedengo": "EC72",
+ "gain_attendu": "fort",
+ "metrique_principale": "requetes_sql"
+}

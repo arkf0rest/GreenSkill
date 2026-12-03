@@ -1,0 +1,9 @@
+{
+ "id": "js-json-clone",
+ "langage": "javascript",
+ "titre": "Clonage par JSON.parse(JSON.stringify()) (gain variable selon le moteur)",
+ "regle_scanner": "CLONE-JSON",
+ "creedengo": "",
+ "gain_attendu": "faible",
+ "metrique_principale": "temps"
+}

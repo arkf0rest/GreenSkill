@@ -1,0 +1,9 @@
+{
+ "id": "php-n-plus-1-sqlite",
+ "langage": "php",
+ "titre": "Requête préparée par bien (N+1) au lieu d'une jointure",
+ "regle_scanner": "DB-LOOP",
+ "creedengo": "EC72",
+ "gain_attendu": "fort",
+ "metrique_principale": "requetes_sql"
+}
