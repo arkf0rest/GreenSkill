@@ -1,0 +1,9 @@
+{
+ "id": "py-calcul-repete",
+ "langage": "python",
+ "titre": "Fonction pure recalculée avec les mêmes arguments",
+ "regle_scanner": "",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "executions_cout"
+}

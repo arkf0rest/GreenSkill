@@ -1,0 +1,9 @@
+{
+ "id": "js-includes-set",
+ "langage": "javascript",
+ "titre": "Recherche linéaire dans une boucle",
+ "regle_scanner": "LIN-SEARCH",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "temps"
+}

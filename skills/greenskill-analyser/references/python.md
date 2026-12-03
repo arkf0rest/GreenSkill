@@ -31,11 +31,12 @@ resultat = [x for x in a if x in set_b]
 ```
 
 ## PY4 🟢 Concaténation de chaînes en boucle
-**Mesuré** (`exemples/bench/bench_demo.py`, 60 000 lignes) : en CPython, `s += ...` est optimisé
-sur place quand la chaîne n'a qu'une référence ; `"".join(...)` n'y gagne que ~10 % de temps et
-consomme **plus** de mémoire (la liste des morceaux). Ne pas présenter comme un gain majeur en Python,
-contrairement à C# et Java où le `+=` en boucle est réellement O(n²). Le gain redevient net sur PyPy,
-ou quand la chaîne est aussi référencée ailleurs (attribut d'objet, `self.s += ...`).
+**Mesuré, et c'est nuancé** (`exemples/bench/bench_demo.py` et `corpus/`) :
+- Dans une **fonction** (variable locale à une seule référence), CPython optimise `s += ...` sur place :
+  `"".join(...)` ne gagne presque rien et consomme plus de mémoire. Ne pas le présenter comme un gain.
+- **Au niveau module (variable globale), dans un attribut (`self.s += ...`) ou si la chaîne est aussi
+  référencée ailleurs**, l'optimisation ne s'applique pas : `+=` est O(n²). Mesuré : 3,6 s → 0,02 s (−99 %).
+Dans C# et Java, le `+=` en boucle est toujours O(n²). Avant de corriger, regarder la portée de la variable.
 ```python
 # Avant
 s = ""

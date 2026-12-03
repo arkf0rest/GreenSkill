@@ -1,0 +1,9 @@
+{
+ "id": "py-liste-intermediaire",
+ "langage": "python",
+ "titre": "Liste intermédiaire inutile passée à sum()",
+ "regle_scanner": "",
+ "creedengo": "EC404",
+ "gain_attendu": "fort",
+ "metrique_principale": "pic_memoire_ko"
+}

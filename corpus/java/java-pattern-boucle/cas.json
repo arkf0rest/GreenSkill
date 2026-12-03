@@ -1,0 +1,9 @@
+{
+ "id": "java-pattern-boucle",
+ "langage": "java",
+ "titre": "Regex recompilée à chaque itération (String.matches)",
+ "regle_scanner": "REGEX-LOOP",
+ "creedengo": "EC77",
+ "gain_attendu": "fort",
+ "metrique_principale": "boucle_ms"
+}

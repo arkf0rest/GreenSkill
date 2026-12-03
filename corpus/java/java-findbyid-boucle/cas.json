@@ -1,0 +1,9 @@
+{
+ "id": "java-findbyid-boucle",
+ "langage": "java",
+ "titre": "findById dans une boucle (JPA simulé)",
+ "regle_scanner": "DB-LOOP",
+ "creedengo": "EC1",
+ "gain_attendu": "fort",
+ "metrique_principale": "requetes_sql"
+}

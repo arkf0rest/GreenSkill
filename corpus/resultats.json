@@ -1,0 +1,904 @@
+{
+ "provenance": {
+  "date": "2026-12-03T19:37:50+0000",
+  "python": "3.13.18",
+  "systeme": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39"
+ },
+ "n": 3,
+ "resultats": [
+  {
+   "cas": {
+    "id": "java-concat-stringbuilder",
+    "langage": "java",
+    "titre": "Concaténation de String en boucle : O(n²) octets copiés",
+    "regle_scanner": "STR-CONCAT",
+    "creedengo": "EC75",
+    "gain_attendu": "fort",
+    "metrique_principale": "boucle_ms"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.9329603479998241,
+    "apres": 0.44004808600016077
+   },
+   "gain_temps": 0.5283314162883976,
+   "metriques": {
+    "boucle_ms": {
+     "avant": 610.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.9329603479998241,
+     0.9310220369998206,
+     1.1231331700000737
+    ],
+    "apres": [
+     0.4929966619999959,
+     0.44004808600016077,
+     0.41942121199986104
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "java-contains-hashset",
+    "langage": "java",
+    "titre": "List.contains dans une boucle, O(n·m)",
+    "regle_scanner": "LIN-SEARCH",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "boucle_ms"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.7594548879999365,
+    "apres": 0.5647885220000717
+   },
+   "gain_temps": 0.25632380418609024,
+   "metriques": {
+    "boucle_ms": {
+     "avant": 194.0,
+     "apres": 7.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.8549739669999781,
+     0.7594548879999365,
+     0.6646018179999373
+    ],
+    "apres": [
+     0.5793555810000726,
+     0.4892057439999462,
+     0.5647885220000717
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "java-findbyid-boucle",
+    "langage": "java",
+    "titre": "findById dans une boucle (JPA simulé)",
+    "regle_scanner": "DB-LOOP",
+    "creedengo": "EC1",
+    "gain_attendu": "fort",
+    "metrique_principale": "requetes_sql"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.4243946619999406,
+    "apres": 0.4962299470000744
+   },
+   "gain_temps": -0.16926528873292912,
+   "metriques": {
+    "requetes_sql": {
+     "avant": 1500.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.722239879999961,
+     0.41364526299980753,
+     0.4243946619999406
+    ],
+    "apres": [
+     0.6181356729998697,
+     0.42897587300012674,
+     0.4962299470000744
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "java-pattern-boucle",
+    "langage": "java",
+    "titre": "Regex recompilée à chaque itération (String.matches)",
+    "regle_scanner": "REGEX-LOOP",
+    "creedengo": "EC77",
+    "gain_attendu": "fort",
+    "metrique_principale": "boucle_ms"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.6473118249998606,
+    "apres": 0.5422084219999306
+   },
+   "gain_temps": 0.1623690452433071,
+   "metriques": {
+    "boucle_ms": {
+     "avant": 103.0,
+     "apres": 53.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.6938493870000002,
+     0.6473118249998606,
+     0.5328640819998327
+    ],
+    "apres": [
+     0.5422084219999306,
+     0.6294983810000758,
+     0.47816324599989457
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "js-dom-innerhtml",
+    "langage": "javascript",
+    "titre": "innerHTML += en boucle : le navigateur ré-analyse toute la liste à chaque tour (DOM simulé)",
+    "regle_scanner": "STR-CONCAT",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "octets_reanalyses"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.022886969999944995,
+    "apres": 0.02793012799997996
+   },
+   "gain_temps": -0.22035061871654849,
+   "metriques": {
+    "ecritures_dom": {
+     "avant": 1500.0,
+     "apres": 1.0
+    },
+    "octets_reanalyses": {
+     "avant": 19102995.0,
+     "apres": 25890.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.04434885200021199,
+     0.022214571999938926,
+     0.022886969999944995
+    ],
+    "apres": [
+     0.02793012799997996,
+     0.03290566599980593,
+     0.026752259000204504
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "js-fetch-boucle",
+    "langage": "javascript",
+    "titre": "await d'un appel réseau dans une boucle",
+    "regle_scanner": "AWAIT-LOOP",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "appels_api"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.030599022000160403,
+    "apres": 0.02826721999986148
+   },
+   "gain_temps": 0.07620511532318575,
+   "metriques": {
+    "appels_api": {
+     "avant": 1500.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.030599022000160403,
+     0.030252333000134968,
+     0.030618169000035778
+    ],
+    "apres": [
+     0.024812720999989324,
+     0.029864798000062365,
+     0.02826721999986148
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "js-includes-set",
+    "langage": "javascript",
+    "titre": "Recherche linéaire dans une boucle",
+    "regle_scanner": "LIN-SEARCH",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.06839023099996666,
+    "apres": 0.025412185000050158
+   },
+   "gain_temps": 0.6284237583572053,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.07277026099995965,
+     0.0674668260000999,
+     0.06839023099996666
+    ],
+    "apres": [
+     0.025412185000050158,
+     0.024262506000013673,
+     0.03411443499999223
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "js-json-clone",
+    "langage": "javascript",
+    "titre": "Clonage par JSON.parse(JSON.stringify()) (gain variable selon le moteur)",
+    "regle_scanner": "CLONE-JSON",
+    "creedengo": "",
+    "gain_attendu": "faible",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.1816568050001024,
+    "apres": 0.16175498099983088
+   },
+   "gain_temps": 0.10955727202325449,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.2514212989999578,
+     0.1810356270000284,
+     0.1816568050001024
+    ],
+    "apres": [
+     0.16175498099983088,
+     0.1923873849998472,
+     0.15999508499999138
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "js-lecture-sync-boucle",
+    "langage": "javascript",
+    "titre": "Fichier de configuration relu à chaque itération",
+    "regle_scanner": "IO-LOOP",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "lectures_fichier"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.032580741999936436,
+    "apres": 0.023865995000051043
+   },
+   "gain_temps": 0.26748153863108437,
+   "metriques": {
+    "lectures_fichier": {
+     "avant": 4000.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.036961420000125145,
+     0.03252554200003033,
+     0.032580741999936436
+    ],
+    "apres": [
+     0.02893682300009459,
+     0.022390441999959876,
+     0.023865995000051043
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "php-count-boucle",
+    "langage": "php",
+    "titre": "count() recalculé dans la condition du for (PHP l'optimise partiellement)",
+    "regle_scanner": "LOOP-INVARIANT",
+    "creedengo": "EC3",
+    "gain_attendu": "faible",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.02740610499995455,
+    "apres": 0.025859233000119275
+   },
+   "gain_temps": 0.05644260648632271,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.03998436999995647,
+     0.026664908999919135,
+     0.02740610499995455
+    ],
+    "apres": [
+     0.02628026599995792,
+     0.025859233000119275,
+     0.025596743000050992
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "php-in-array-flip",
+    "langage": "php",
+    "titre": "in_array dans une boucle, O(n·m)",
+    "regle_scanner": "LIN-SEARCH",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.03705795099995157,
+    "apres": 0.02758845400012433
+   },
+   "gain_temps": 0.2555321258814234,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.04222554499983744,
+     0.03705795099995157,
+     0.03114074800009803
+    ],
+    "apres": [
+     0.02758845400012433,
+     0.020603281999910905,
+     0.02786242500019398
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "php-n-plus-1-sqlite",
+    "langage": "php",
+    "titre": "Requête préparée par bien (N+1) au lieu d'une jointure",
+    "regle_scanner": "DB-LOOP",
+    "creedengo": "EC72",
+    "gain_attendu": "fort",
+    "metrique_principale": "requetes_sql"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.026109634000022197,
+    "apres": 0.022528495999949882
+   },
+   "gain_temps": 0.13715772500178558,
+   "metriques": {
+    "requetes_sql": {
+     "avant": 1501.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.026109634000022197,
+     0.025608848000047146,
+     0.026119138000012754
+    ],
+    "apres": [
+     0.022528495999949882,
+     0.02237728199997946,
+     0.02385937000008198
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-appartenance-liste",
+    "langage": "python",
+    "titre": "Test d'appartenance à une liste dans une boucle, O(n·m)",
+    "regle_scanner": "LIN-SEARCH",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.051775600000155464,
+    "apres": 0.012004046000129165
+   },
+   "gain_temps": 0.7681524501870935,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.04963725599986901,
+     0.051775600000155464,
+     0.05601350699998875
+    ],
+    "apres": [
+     0.012443794999853708,
+     0.011546455000143396,
+     0.012004046000129165
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-calcul-repete",
+    "langage": "python",
+    "titre": "Fonction pure recalculée avec les mêmes arguments",
+    "regle_scanner": "",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "executions_cout"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.19662957600007758,
+    "apres": 0.021497431999932815
+   },
+   "gain_temps": 0.890670404538103,
+   "metriques": {
+    "executions_cout": {
+     "avant": 2500.0,
+     "apres": 5.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.19627507899986085,
+     0.21986182500018003,
+     0.19662957600007758
+    ],
+    "apres": [
+     0.015089227000089522,
+     0.024198998999963806,
+     0.021497431999932815
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-concatenation-chaine",
+    "langage": "python",
+    "titre": "Concaténation en boucle au niveau module (variable globale) : O(n²), l'optimisation de CPython ne s'applique pas",
+    "regle_scanner": "STR-CONCAT",
+    "creedengo": "EC75",
+    "gain_attendu": "fort",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 3.993761720000066,
+    "apres": 0.023728332999780832
+   },
+   "gain_temps": 0.9940586508000832,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     3.993761720000066,
+     4.0635799359999965,
+     3.890797958999883
+    ],
+    "apres": [
+     0.023728332999780832,
+     0.029940454999859867,
+     0.022030504999975165
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-concatenation-locale",
+    "langage": "python",
+    "titre": "Concaténation en boucle dans une fonction (variable locale) : CPython l'optimise, gain négligeable (cas honnête, 🟢)",
+    "regle_scanner": "STR-CONCAT",
+    "creedengo": "EC75",
+    "gain_attendu": "nul",
+    "metrique_principale": "temps"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.016421186000115995,
+    "apres": 0.0180554389999088
+   },
+   "gain_temps": -0.09952100900515126,
+   "metriques": {},
+   "series_temps_s": {
+    "avant": [
+     0.020154796000042552,
+     0.016105394000078377,
+     0.016421186000115995
+    ],
+    "apres": [
+     0.017802178000010827,
+     0.01863741499983007,
+     0.0180554389999088
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-fichier-ouvert-boucle",
+    "langage": "python",
+    "titre": "Fichier ouvert et fermé à chaque ligne",
+    "regle_scanner": "IO-LOOP",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "ouvertures_fichier"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.03449261099990508,
+    "apres": 0.02124281700002939
+   },
+   "gain_temps": 0.384134271537523,
+   "metriques": {
+    "ouvertures_fichier": {
+     "avant": 3000.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.03449261099990508,
+     0.0341353630001322,
+     0.03497222700002567
+    ],
+    "apres": [
+     0.02124281700002939,
+     0.021875325000110024,
+     0.020891211999924053
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-lecture-integrale",
+    "langage": "python",
+    "titre": "Fichier entier chargé en mémoire au lieu d'être lu ligne à ligne",
+    "regle_scanner": "IO-READALL",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "pic_memoire_ko"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.15865896499985865,
+    "apres": 0.10784795199992914
+   },
+   "gain_temps": 0.32025302194537053,
+   "metriques": {
+    "pic_memoire_ko": {
+     "avant": 13169.0,
+     "apres": 21.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.1467596610000328,
+     0.17959097099992505,
+     0.15865896499985865
+    ],
+    "apres": [
+     0.14907938599981208,
+     0.10784795199992914,
+     0.09815696500004378
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-liste-intermediaire",
+    "langage": "python",
+    "titre": "Liste intermédiaire inutile passée à sum()",
+    "regle_scanner": "",
+    "creedengo": "EC404",
+    "gain_attendu": "fort",
+    "metrique_principale": "pic_memoire_ko"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.31542845199987823,
+    "apres": 0.2256421899999168
+   },
+   "gain_temps": 0.28464858331802,
+   "metriques": {
+    "pic_memoire_ko": {
+     "avant": 15714.0,
+     "apres": 0.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.31542845199987823,
+     0.3207276579998961,
+     0.29077655899982346
+    ],
+    "apres": [
+     0.24552704200004882,
+     0.2151003869998931,
+     0.2256421899999168
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-n-plus-1",
+    "langage": "python",
+    "titre": "N+1 : une requête client par commande",
+    "regle_scanner": "DB-LOOP",
+    "creedengo": "EC72",
+    "gain_attendu": "fort",
+    "metrique_principale": "requetes_sql"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.02075474799994481,
+    "apres": 0.019342358000130844
+   },
+   "gain_temps": 0.06805141646710056,
+   "metriques": {
+    "requetes_sql": {
+     "avant": 2001.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.02075474799994481,
+     0.023847105000186275,
+     0.020217387000002418
+    ],
+    "apres": [
+     0.019342358000130844,
+     0.017361539999910747,
+     0.020271668000077625
+    ]
+   }
+  },
+  {
+   "cas": {
+    "id": "py-requetes-unitaires",
+    "langage": "python",
+    "titre": "Un appel d'API par élément au lieu d'un appel groupé",
+    "regle_scanner": "",
+    "creedengo": "",
+    "gain_attendu": "fort",
+    "metrique_principale": "appels_api"
+   },
+   "statut": "ok",
+   "sorties_identiques": true,
+   "ordre": [
+    "avant",
+    "apres",
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+   ],
+   "temps_median_s": {
+    "avant": 0.013330595000070389,
+    "apres": 0.01204324400009682
+   },
+   "gain_temps": 0.09657115829914353,
+   "metriques": {
+    "appels_api": {
+     "avant": 1500.0,
+     "apres": 1.0
+    }
+   },
+   "series_temps_s": {
+    "avant": [
+     0.013849444000015865,
+     0.011948959999926956,
+     0.013330595000070389
+    ],
+    "apres": [
+     0.011958473000049707,
+     0.013909176999959527,
+     0.01204324400009682
+    ]
+   }
+  }
+ ],
+ "non_executes": []
+}

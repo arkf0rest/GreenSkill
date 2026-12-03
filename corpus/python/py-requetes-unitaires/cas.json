@@ -1,0 +1,9 @@
+{
+ "id": "py-requetes-unitaires",
+ "langage": "python",
+ "titre": "Un appel d'API par élément au lieu d'un appel groupé",
+ "regle_scanner": "",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "appels_api"
+}

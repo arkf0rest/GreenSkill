@@ -1,0 +1,9 @@
+{
+ "id": "js-fetch-boucle",
+ "langage": "javascript",
+ "titre": "await d'un appel réseau dans une boucle",
+ "regle_scanner": "AWAIT-LOOP",
+ "creedengo": "",
+ "gain_attendu": "fort",
+ "metrique_principale": "appels_api"
+}

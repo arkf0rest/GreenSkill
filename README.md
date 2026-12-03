@@ -34,9 +34,9 @@ Deux skills complémentaires :
 | Concaténation `+=` → `join` (Python) | 109 ms, 1,3 Mo | 97 ms, 5,5 Mo |
 | Charge complète (`greenmesure.py`, médiane de 3) | 0,99 s CPU | 0,07 s CPU (−93 %) |
 
-La ligne « concaténation » est volontaire : en CPython, `+=` est déjà optimisé et `join` consomme plus
-de mémoire. Le skill classe donc ce motif 🟢 en Python (il reste 🟠 en C#/Java, où il est O(n²)).
-**On mesure au lieu de supposer.**
+La ligne « concaténation » est volontaire : dans une fonction, CPython optimise `+=` et `join` consomme plus
+de mémoire. Mais **au niveau module ou sur un attribut, `+=` est O(n²)** (corpus : 3,6 s → 0,02 s). Le skill
+classe donc ce motif 🟢 en local et signale la nuance ; il reste 🟠 en C#/Java. **On mesure au lieu de supposer.**
 
 ## Une IA frugale
 Faire tourner une IA consomme aussi : le skill est conçu pour que l'analyse coûte le moins de tokens possible.

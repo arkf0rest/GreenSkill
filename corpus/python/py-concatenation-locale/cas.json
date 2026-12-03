@@ -1,0 +1,9 @@
+{
+ "id": "py-concatenation-locale",
+ "langage": "python",
+ "titre": "Concaténation en boucle dans une fonction (variable locale) : CPython l'optimise, gain négligeable (cas honnête, 🟢)",
+ "regle_scanner": "STR-CONCAT",
+ "creedengo": "EC75",
+ "gain_attendu": "nul",
+ "metrique_principale": "temps"
+}
