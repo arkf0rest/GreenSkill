@@ -106,7 +106,7 @@ RULES = [
      "Construire une fois (map().join('')) ou DocumentFragment"),
 
     # --- Recherche linéaire en boucle ---
-    ("AWAIT-LOOP", {"js"}, r"\bawait\s+(?!Promise\.)", True, "moyenne", "Réseau",
+    ("AWAIT-LOOP", {"js"}, r"\bawait\s+(?!Promise\.|null\b)", True, "moyenne", "Réseau",
      "await dans une boucle : les appels sont exécutés l'un après l'autre (latence × n)",
      "Si les itérations sont indépendantes : un appel groupé (batch) ou Promise.all borné"),
     ("LIN-SEARCH", {"js"}, r"\.(includes|indexOf|find|findIndex)\s*\(",
