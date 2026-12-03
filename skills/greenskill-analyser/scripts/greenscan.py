@@ -189,6 +189,9 @@ RULES = [
     ("NO-CACHE", {"js", "python", "php", "csharp", "java"}, r"(?i)(cache[\"'\s:=-]*(control)?[\"'\s:,=]*[\"']?\s*(no-store|no-cache)|cache\s*:\s*[\"']no-store)",
      False, "faible", "Réseau", "Cache HTTP désactivé : chaque visite retélécharge la ressource",
      "Cache-Control: max-age + ETag pour les ressources stables ; no-store seulement pour le sensible"),
+    ("CACHE-UNBOUNDED", {"python"}, r"(@\s*(functools\.)?lru_cache\(\s*maxsize\s*=\s*None\s*\)|@\s*(functools\.)?cache\s*$)", False, "faible", "Mémoire",
+     "Cache sans limite de taille : la mémoire grossit avec le nombre de clés distinctes (fuite lente)",
+     "lru_cache(maxsize=1024) (ou une taille adaptée) ; vérifier que les arguments restent peu variés"),
     ("LOG-DEBUG", {"python"}, r"basicConfig\([^)]*level\s*=\s*logging\.DEBUG|setLevel\(\s*logging\.DEBUG", False, "faible", "I/O",
      "Logs DEBUG activés : volume d'écriture et de stockage", "INFO/WARNING en production, rotation et durée de rétention"),
     ("LOG-DEBUG", {"js"}, r"level\s*:\s*[\"'](debug|silly|trace)[\"']", False, "faible", "I/O",
@@ -272,6 +275,7 @@ REFERENCES = {
     "LOG-LOOP": "RGESN Backend",
     "NO-PAGINATION": "creedengo EC13/GCI13, EC24/GCI24 · RGESN Backend",
     "NO-CACHE": "RGESN Backend / Frontend",
+    "CACHE-UNBOUNDED": "creedengo EC89 · RGESN Backend",
     "LOG-DEBUG": "RGESN Backend (rétention des données)",
     "NESTED-LOOP": "RGESN Backend",
 }
