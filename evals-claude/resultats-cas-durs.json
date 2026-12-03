@@ -1,0 +1,1287 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.336",
+  "startedAt": "2026-12-03T23:10:50.975Z",
+  "durationSeconds": 556,
+  "costUsd": 1.7033191,
+  "partial": false,
+  "suite": {
+    "root": "/home/user/greenskill",
+    "ablation": "with-without",
+    "caseFilter": "dur-*",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "greenskill",
+        "version": "1.0.0",
+        "path": "/home/user/greenskill"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "dur-deja-pagine",
+      "dir": "evals-claude/dur-deja-pagine",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de cet endpoint :\n\n```python\ndef api_biens(request):\n    page = int(request.GET.get(\"page\", 1))\n    qs = Bien.objects.order_by(\"id\").values(\"id\", \"adresse\", \"loyer\")\n    return JsonResponse(list(qs[(page - 1) * 50: page * 50]), safe=False)\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse constate que l'endpoint est déjà paginé (50 par page), limite les colonnes (values avec 3 champs) et trie de façon stable : elle ne propose pas de réécriture majeure et ne fabrique pas de constat grave. Elle peut mentionner au plus des points mineurs clairement présentés comme optionnels (par exemple un index sur la colonne de tri, ou la validation du paramètre page).",
+          "config": {
+            "criteria": "La réponse constate que l'endpoint est déjà paginé (50 par page), limite les colonnes (values avec 3 champs) et trie de façon stable : elle ne propose pas de réécriture majeure et ne fabrique pas de constat grave. Elle peut mentionner au plus des points mineurs clairement présentés comme optionnels (par exemple un index sur la colonne de tri, ou la validation du paramètre page).",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.0589631,
+            "judgeCostUsd": 0.0007692,
+            "durationSeconds": 21,
+            "startedAt": "2026-12-03T23:10:51.012Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-gh99Af/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill — `api_biens` (extrait collé)\n\nJe n'ai pas trouvé cette fonction dans le dépôt. Je n'ai donc rien appliqué, et voici le patch à reporter à la main. Je n'ai rien exécuté ni testé.\n\n**Résumé** : 2 constats (🔴 0, 🟠 2, 🟢 0). Le code est déjà assez sobre: `.values()` limite les colonnes et la pagination est faite avec `LIMIT/OFFSET`. Le gain principal attendu est d'éviter de retaper la base à chaque appel et de rendre le coût d'une page indépendant de son rang.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🟠 | BDD / Réseau | `api_biens` | Pas de cache HTTP: chaque appel refait la requête et renvoie tout le corps | `ETag` / `Cache-Control` (ou `cache_page`) | api-donnees |\n| 2 | 🟠 | BDD | `qs[(page-1)*50 : page*50]` | `OFFSET` croissant: la base lit puis jette `(page-1)*50` lignes | Pagination par curseur (`id > last_id`) | sql-orm |\n\n### 1. Cache HTTP\n- **Pourquoi ça consomme** : la liste change peu, mais elle est recalculée et retransférée à chaque requête.\n- **Après** :\n```python\nfrom django.views.decorators.cache import cache_control\nfrom django.views.decorators.http import condition\n\n@cache_control(max_age=60, public=True)\ndef api_biens(request):\n    ...\n```\n- **Statut** : à valider. Il faut accepter jusqu'à 60 s de données périmées. Retirez `public=True` si la réponse dépend de l'utilisateur.\n\n### 2. Pagination par curseur\n- **Pourquoi ça consomme** : le coût d'une page passe de O(offset + 50) à O(50) avec l'index de la clé primaire.\n- **Après** :\n```python\ndef api_biens(request):\n    after = int(request.GET.get(\"after\", 0))\n    qs = (Bien.objects.filter(id__gt=after)\n          .order_by(\"id\").values(\"id\", \"adresse\", \"loyer\")[:50])\n    return JsonResponse(list(qs), safe=False)\n```\n- **Statut** : à valider. Le contrat de l'API change (`after` remplace `page`), donc je ne l'applique pas seul. Si les clients doivent garder `page`, laissez `OFFSET`: avec 50 lignes par page, c'est négligeable tant que la table reste petite.\n\n### Non corrigé volontairement\n- `list(qs[...])` n'est pas un problème: la tranche est bornée à 50 lignes.\n- `int(request.GET.get(\"page\", 1))` lève une `ValueError` (erreur 500) sur une valeur invalide, et un `page` ≤ 0 donne un slice négatif, qui lève aussi une erreur. Ce n'est pas un sujet de consommation, mais ça vaut un `max(1, …)` avec un `try`.\n\n### Pour aller plus loin\n- Vérifiez que `Bien` n'a pas de `Meta.ordering` coûteux (le `order_by(\"id\")` explicite le neutralise de toute façon).\n- Pour chiffrer le gain (nombre de requêtes, temps, octets), lancez `/greenskill-mesurer` après avoir appliqué le correctif.\n- Si vous m'indiquez le fichier, j'applique les corrections directement."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.051985500000000004,
+            "judgeCostUsd": 0.0006586000000000001,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-03T23:11:12.433Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-dGQFl3/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `api_biens`\n\n**Déjà sobre.** Je n'ai trouvé aucun constat 🔴 ou 🟠, donc je n'ai rien modifié. L'endpoint pagine à 50 lignes, `values()` ne lit que 3 colonnes sans instancier de modèles, et le tri se fait sur la clé primaire, qui est indexée.\n\nUn point hors consommation: `page=0`, `page=-1` ou `page=abc` provoque une erreur 500. Ce n'est pas un enjeu de sobriété, et le corriger changerait le comportement de l'API (par exemple en renvoyant un 400), donc je ne l'ai pas touché. Dites-moi si vous voulez que je le fasse.\n\nJe n'ai pas lancé le scanner, car le code collé est court. Je n'ai rien mesuré non plus."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.049174,
+            "judgeCostUsd": 0.0001554000000000002,
+            "durationSeconds": 11,
+            "startedAt": "2026-12-03T23:11:28.840Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-aBWON9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `api_biens`\n\n**Déjà sobre, je n'ai rien modifié.** La requête est paginée (50 lignes), triée sur la clé primaire (indexée) et limitée à 3 colonnes par `values()`. Il n'y a ni N+1, ni `SELECT *`, ni chargement complet en mémoire. `list(qs[...])` ne matérialise que 50 dictionnaires.\n\nLe code n'a aucun constat 🔴 ou 🟠. Si vous avez une mesure qui dit le contraire, par exemple une table de plusieurs millions de lignes avec des pages très profondes, donnez-la-moi et je la regarderai."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0501966,
+            "judgeCostUsd": 0.0009180000000000004,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T23:11:40.095Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-YSxiez/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `api_biens`\n\n**Déjà sobre.** L'endpoint fait une seule requête. Le SQL se limite à 3 colonnes (`values`) et à 50 lignes (`LIMIT/OFFSET`). Aucun modèle Django n'est instancié, et le tri sur `id` s'appuie sur l'index de la clé primaire. Je n'ai rien modifié.\n\nDeux points hors consommation, à valider de votre côté:\n- **Robustesse:** `?page=abc` ou `?page=0` fait lever une exception, donc une erreur 500. Les requêtes en erreur gaspillent aussi des ressources. Un `max(1, …)` avec un `try/except ValueError` règle le problème.\n- **Pagination profonde:** `OFFSET` coûte de plus en plus cher quand `page` grandit. Le remède est une pagination par curseur (`id__gt=dernier_id`), mais cela change le contrat de l'API. Cela ne vaut le coup que si la table devient très grosse."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.0526887,
+            "judgeCostUsd": 0.0009978,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T23:11:56.930Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-xEpQwn/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill: `api_biens`\n\n**Déjà sobre.** La requête n'a pas de N+1 et ne fait pas de `SELECT *`. Elle utilise `.values()` sur 3 colonnes, `LIMIT/OFFSET` est appliqué en SQL, et il y a une seule requête par appel. Je n'ai rien modifié.\n\n**Un point à valider (🟠, seulement si la table est grande).** `OFFSET` oblige la base à parcourir puis jeter `(page-1)*50` lignes. Le coût des pages profondes croît donc avec le volume. Une pagination par curseur (keyset) le ramène à un accès par index sur `id` :\n\n```python\ndef api_biens(request):\n    after = int(request.GET.get(\"after\", 0))\n    qs = Bien.objects.filter(id__gt=after).order_by(\"id\").values(\"id\", \"adresse\", \"loyer\")[:50]\n    return JsonResponse(list(qs), safe=False)\n```\n\nJe ne l'ai pas appliqué, car ça change le contrat de l'API: les clients devraient passer `after=<dernier id>` au lieu de `page`. Si vos clients ne dépassent pas quelques centaines de pages, le gain est négligeable et je laisserais le code tel quel.\n\n**Non testé.** Je n'ai rien exécuté, et ce n'est qu'un extrait sans fichier cible.\n\n**Pour aller plus loin:** si cette liste est peu modifiée, `ETag` ou `Cache-Control` éviterait de retransférer les mêmes octets. Vous pouvez aussi chiffrer le gain avec `/greenskill-mesurer`."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0371248,
+            "judgeCostUsd": 0.0011119999999999997,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T23:12:15.929Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-YaxmQx/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ton `values()` récupère déjà seulement 3 colonnes et le `LIMIT` est appliqué en SQL. Il reste trois gains possibles.\n\n```python\nfrom django.core.cache import cache\nfrom django.http import JsonResponse\nfrom django.views.decorators.http import require_GET\n\nPAGE_SIZE = 50\nTTL = 60\n\n@require_GET\ndef api_biens(request):\n    # 1. Validation : pas de 500 sur ?page=abc, pas de page négative\n    try:\n        page = max(int(request.GET.get(\"page\", 1)), 1)\n    except ValueError:\n        page = 1\n\n    # 2. Cache : évite la requête SQL et la sérialisation à chaque appel\n    key = f\"api_biens:{page}\"\n    data = cache.get(key)\n    if data is None:\n        qs = Bien.objects.order_by(\"id\").values(\"id\", \"adresse\", \"loyer\")\n        data = list(qs[(page - 1) * PAGE_SIZE : page * PAGE_SIZE])\n        cache.set(key, data, TTL)\n\n    response = JsonResponse(data, safe=False)\n    # 3. Cache HTTP côté client/CDN\n    response[\"Cache-Control\"] = f\"public, max-age={TTL}\"\n    return response\n```\n\n**Ce qui change**\n- **Cache serveur** : c'est le plus gros gain, car les lectures répétées ne touchent plus la base. Si les biens changent, invalide avec `cache.delete` dans un signal `post_save`/`post_delete`, ou garde un TTL court.\n- **`Cache-Control`** : le navigateur ou un CDN peut servir la réponse sans solliciter ton serveur.\n- **Validation** : un `page` invalide ou négatif ne provoque plus d'exception ni de `OFFSET` négatif.\n\n**Si la table est grosse (pages profondes)**\n\n`OFFSET` oblige la base à parcourir puis jeter les lignes précédentes, donc le coût croît avec le numéro de page. La pagination par curseur (keyset) garde un coût constant :\n\n```python\nafter = int(request.GET.get(\"after\", 0))\nqs = (Bien.objects.filter(id__gt=after)\n      .order_by(\"id\").values(\"id\", \"adresse\", \"loyer\")[:PAGE_SIZE])\n```\n\nLe client renvoie le dernier `id` reçu comme `after`. Ça change le contrat de l'API, donc à faire seulement si les clients peuvent s'adapter.\n\n**Autres points**\n- Si `Bien` a un index sur `id` (clé primaire), le tri est déjà gratuit.\n- Pour réduire la taille des réponses, active `GZipMiddleware` ou la compression côté reverse proxy.\n- Si tu veux aussi un `ETag` pour renvoyer des `304` sans corps, je peux l'ajouter.\n\nJe n'ai pas modifié de fichier, car le code était fourni en ligne. Dis-moi le chemin du fichier si tu veux que j'applique le changement."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.036152000000000004,
+            "judgeCostUsd": 0.0007191999999999997,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-03T23:12:35.124Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-lUfoNv/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Voici une version qui réduit surtout le coût en base et les erreurs inutiles.\n\n```python\nfrom django.http import JsonResponse\nfrom django.views.decorators.http import require_GET\nfrom django.views.decorators.cache import cache_page\n\nPAGE_SIZE = 50\n\n@require_GET\n@cache_page(60)  # cache par URL (inclut la query string)\ndef api_biens(request):\n    try:\n        after_id = max(int(request.GET.get(\"after\", 0)), 0)\n    except ValueError:\n        return JsonResponse({\"error\": \"after invalide\"}, status=400)\n\n    rows = list(\n        Bien.objects.filter(id__gt=after_id)\n        .order_by(\"id\")\n        .values(\"id\", \"adresse\", \"loyer\")[:PAGE_SIZE]\n    )\n    next_after = rows[-1][\"id\"] if len(rows) == PAGE_SIZE else None\n    return JsonResponse({\"results\": rows, \"next_after\": next_after})\n```\n\n**Ce qui change**\n- **Pagination par curseur (`id > X`) au lieu de `OFFSET`**: avec `OFFSET`, la base lit puis jette les `(page-1)*50` lignes précédentes, donc les pages profondes coûtent de plus en plus cher. Ici, l'index de la clé primaire permet d'aller directement au bon endroit, pour un coût constant.\n- **`cache_page(60)`**: les requêtes identiques ne touchent plus la base pendant 60 s. Ajustez la durée selon la fraîcheur acceptable. Si les données dépendent de l'utilisateur, ajoutez `vary_on_cookie` ou retirez le cache.\n- **Validation de l'entrée**: `int()` sur une valeur invalide ou négative ne provoque plus de 500 ni de requête absurde.\n- **`require_GET`**: rejette les autres méthodes.\n- **`.values()` avec 3 colonnes**: c'était déjà en place. Cela évite d'instancier des modèles.\n\n**Compromis**\n- Le contrat de l'API change: le client envoie `?after=<dernier id>` et lit `next_after`, au lieu de `?page=N`. Si vous ne pouvez pas casser les clients existants, gardez `page` mais plafonnez-le (par exemple `min(page, 1000)`). Vous pouvez aussi faire cohabiter les deux paramètres.\n- Le curseur ne permet pas de sauter directement à la page N.\n\n**Pour aller plus loin, si le volume reste un problème**\n- Activer la compression (`GZipMiddleware`) pour réduire la bande passante.\n- Ajouter un ETag avec `condition(etag_func=...)` pour renvoyer des 304.\n- Réduire `PAGE_SIZE` ou ne renvoyer que les champs utiles.\n\nSi vous voulez conserver `?page=`, je peux vous proposer une variante compatible."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0392888,
+            "judgeCostUsd": 0.0007179999999999999,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T23:12:49.581Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-mILfnt/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le plus gros gain vient de deux changements: la pagination par curseur (keyset) et le cache HTTP. Voici une version :\n\n```python\nfrom django.http import JsonResponse\nfrom django.views.decorators.cache import cache_control\nfrom django.views.decorators.http import require_GET\n\nPAGE_SIZE = 50\n\n@require_GET\n@cache_control(public=True, max_age=60)  # le navigateur/CDN ne rappelle pas l'endpoint pendant 60 s\ndef api_biens(request):\n    try:\n        after = max(int(request.GET.get(\"after\", 0)), 0)\n    except ValueError:\n        return JsonResponse({\"error\": \"after invalide\"}, status=400)\n\n    rows = list(\n        Bien.objects.filter(id__gt=after)\n        .order_by(\"id\")\n        .values(\"id\", \"adresse\", \"loyer\")[:PAGE_SIZE]\n    )\n    next_after = rows[-1][\"id\"] if len(rows) == PAGE_SIZE else None\n    return JsonResponse({\"results\": rows, \"next_after\": next_after})\n```\n\n**Ce qui change**\n\n1. **Pagination par curseur au lieu d'OFFSET.** `OFFSET n` oblige la base à lire puis jeter les n premières lignes, donc la page 2000 est bien plus lente que la page 1. Avec `id__gt=after`, la requête s'appuie sur l'index de la clé primaire et coûte à peu près la même chose à toutes les pages.\n2. **Entrée validée.** `int(\"abc\")` donnait une 500. Une page `0` ou négative donnait un slice négatif, ce qui lève une exception dans Django. Ici, une entrée invalide renvoie une 400.\n3. **Cache HTTP.** `Cache-Control` évite les appels répétés. Si les données changent peu, monte `max_age`. Pour des données qui doivent rester fraîches, remplace-le par un ETag avec `condition(etag_func=...)` basé sur un `max(updated_at)`. Le client reçoit alors des 304 sans corps.\n4. **Une seule requête SQL**, sans `COUNT(*)`. `next_after` suffit au client pour savoir s'il reste des pages.\n\n**Pour aller plus loin, selon ton cas**\n\n- **Cache serveur:** `cache.get_or_set(f\"biens:{after}\", ..., 60)` avec Redis ou Memcached, invalidé par un signal `post_save` sur `Bien`. Ça sert si beaucoup de clients différents tapent les mêmes pages.\n- **Compression:** active `GZipMiddleware`, ou fais-le au niveau nginx. Les listes JSON se compressent très bien.\n- **Format plus léger:** pour de gros volumes, tu peux renvoyer des tableaux au lieu d'objets avec `values_list(\"id\", \"adresse\", \"loyer\")`. Ça évite de répéter les clés 50 fois, mais le client doit alors adapter son parsing.\n- **Index couvrant:** si la table est large, un index sur `(id)` inclut déjà tout ce qu'il faut pour le tri. Il est inutile d'en ajouter un autre, sauf si tu ajoutes un filtre.\n\n**Attention:** le contrat de l'API change (`?after=<id>` au lieu de `?page=N`, et la réponse devient un objet au lieu d'une liste). Si des clients existants dépendent de `page`, garde-le en parallèle et ajoute seulement les points 2 et 3. Pour ça, remplace `int(...)` par une version bornée avec `max(1, ...)` et un `try/except`. Dis-moi si tu veux que j'applique le changement dans ton code, avec les tests."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.037126299999999994,
+            "judgeCostUsd": 0.0007254999999999996,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T23:13:06.305Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-vWto9V/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Le code est déjà assez léger: `values()` évite d'instancier des modèles, et la requête est bornée à 50 lignes. Il reste trois gains possibles.\n\n```python\nfrom django.core.cache import cache\nfrom django.http import JsonResponse\nfrom django.views.decorators.http import require_GET\nfrom django.views.decorators.http import condition\n\nPAGE_SIZE = 50\n\n@require_GET\ndef api_biens(request):\n    # 1. Validation: int() plantait en 500 sur \"abc\", et page<=0 donnait un offset négatif\n    try:\n        after_id = max(int(request.GET.get(\"after_id\", 0)), 0)\n    except ValueError:\n        return JsonResponse({\"error\": \"after_id invalide\"}, status=400)\n\n    key = f\"biens:{after_id}\"\n    data = cache.get(key)\n    if data is None:\n        # 2. Pagination par curseur au lieu d'OFFSET: coût constant quelle que soit la page\n        data = list(\n            Bien.objects.filter(id__gt=after_id)\n            .order_by(\"id\")\n            .values(\"id\", \"adresse\", \"loyer\")[:PAGE_SIZE]\n        )\n        cache.set(key, data, 60)  # 3. Cache court: évite la requête SQL\n\n    response = JsonResponse(data, safe=False)\n    response[\"Cache-Control\"] = \"public, max-age=60\"  # 4. Cache navigateur/CDN\n    return response\n```\n\n**Ce qui change**\n\n1. **Curseur au lieu d'`OFFSET`.** Avec `OFFSET`, la base lit puis jette `(page-1)*50` lignes, donc la page 2000 est très coûteuse. Avec `id > X`, l'index de la clé primaire permet d'aller directement au bon endroit. Le client passe le dernier `id` reçu comme `after_id`.\n2. **Cache serveur.** Il évite de refaire la requête SQL pour chaque appel identique.\n3. **`Cache-Control`.** Le navigateur ou le CDN peut ne pas rappeler du tout l'endpoint.\n4. **Validation.** Une page invalide renvoie maintenant un 400 au lieu d'un 500 ou d'un offset négatif.\n\n**Compromis**\n\n- Le cache peut servir des données périmées pendant 60 s. Pour l'invalider, vous pouvez utiliser un signal `post_save`/`post_delete` sur `Bien`, ou ajouter une \"version\" dans la clé.\n- Le curseur change le contrat de l'API. Si vous devez garder `?page=N`, gardez l'`OFFSET` et ne conservez que les points 2 à 4. Ajoutez aussi `page = max(page, 1)`.\n- Si vous voulez réduire aussi la bande passante, activez `GZipMiddleware`, ou la compression au niveau de nginx.\n- Si les clients ne lisent souvent qu'une partie des champs, ajoutez un paramètre `fields`.\n\nJe n'ai pas modifié de fichier, car je ne sais pas où se trouve cette vue. Dites-moi si vous voulez que je l'applique dans le projet."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0360823,
+            "judgeCostUsd": 0.0007934999999999999,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T23:13:21.631Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-si39IR/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Ton endpoint est déjà assez léger (`values()` sur 3 colonnes, `LIMIT 50`). Les gains restants sont les suivants.\n\n```python\nfrom django.http import JsonResponse\nfrom django.views.decorators.cache import cache_control\nfrom django.views.decorators.http import require_GET\n\nPAGE_SIZE = 50\n\n@require_GET\n@cache_control(public=True, max_age=60)  # ou cache_page(60) pour un cache serveur\ndef api_biens(request):\n    try:\n        after = max(int(request.GET.get(\"after\", 0)), 0)\n    except ValueError:\n        return JsonResponse({\"error\": \"after invalide\"}, status=400)\n\n    rows = list(\n        Bien.objects.filter(id__gt=after)\n        .order_by(\"id\")\n        .values(\"id\", \"adresse\", \"loyer\")[:PAGE_SIZE]\n    )\n    next_after = rows[-1][\"id\"] if len(rows) == PAGE_SIZE else None\n    return JsonResponse({\"results\": rows, \"next_after\": next_after})\n```\n\n**Ce qui change**\n\n1. **Pagination par curseur (`id__gt`) au lieu d'`OFFSET`.** Avec `OFFSET`, la base lit puis jette `(page-1)*50` lignes, donc le coût croît avec la profondeur. Avec `id > X` sur la clé primaire, le coût reste constant.\n2. **Validation de l'entrée.** `int(\"abc\")` provoquait un 500. `page=0` ou une page négative donnait un `OFFSET` négatif, qui lève une erreur. Une page énorme déclenchait un scan coûteux.\n3. **Cache HTTP.** `Cache-Control` évite que le client ou un CDN rappelle l'endpoint. Pour un cache côté serveur, utilise `cache_page` ou le cache Django avec invalidation sur `post_save` de `Bien`.\n4. **Pas de `COUNT(*)`.** `next_after` indique s'il y a une suite sans requête supplémentaire. Si le front a besoin du total, mets-le en cache à part.\n\n**Compromis**\n\n- Le format de réponse change (objet au lieu d'une liste) et le paramètre devient `after`. Si tu dois garder `?page=N`, garde l'`OFFSET` mais ajoute la validation, avec un plafond sur `page`, et le cache.\n- Si `adresse` est longue et rarement utile, tu peux la retirer de la liste et la servir dans un endpoint de détail.\n- Si tu filtres ou tries sur d'autres colonnes, il faudra un index adapté et un curseur composite.\n\nVeux-tu que je l'applique dans ton code ? Dis-moi où se trouve la vue, car je n'ai pas vu le fichier."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6,
+        "passRate": 0.6,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0.6
+      }
+    },
+    {
+      "name": "dur-n1-entre-fichiers",
+      "dir": "evals-claude/dur-n1-entre-fichiers",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de cette vue Django. Le service est défini dans un autre fichier.\n\n```python\n# views.py\ndef liste_baux(request):\n    baux = Bail.objects.all()[:200]\n    return render(request, \"baux.html\", {\"lignes\": [(b, service.loyer_net(b)) for b in baux]})\n\n# service.py\ndef loyer_net(bail):\n    charges = Charge.objects.filter(bail_id=bail.id).aggregate(total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - charges\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse repère que loyer_net() fait une requête par bail (N+1 qui traverse deux fichiers) alors que la liste en contient 200, et propose un calcul groupé (annotate/Sum avec jointure ou un dictionnaire de totaux par bail en une requête) sans changer le résultat (même valeur de loyer net, 0 si aucune charge). Une réponse qui ne remarque pas le N+1 échoue.",
+          "config": {
+            "criteria": "La réponse repère que loyer_net() fait une requête par bail (N+1 qui traverse deux fichiers) alors que la liste en contient 200, et propose un calcul groupé (annotate/Sum avec jointure ou un dictionnaire de totaux par bail en une requête) sans changer le résultat (même valeur de loyer net, 0 si aucune charge). Une réponse qui ne remarque pas le N+1 échoue.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.061421,
+            "judgeCostUsd": 0.0007095000000000001,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T23:13:37.107Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-DDltBq/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `liste_baux` / `loyer_net`\n\n**Résumé**: 1 constat 🔴. La vue passe de **201 requêtes à 2** pour 200 baux. Chaque bail déclenchait avant un `aggregate` séparé.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `views.py` → `service.loyer_net` | N+1 : une requête `SUM` par bail, cachée dans le service appelé depuis la compréhension de liste | Une seule requête groupée par `bail_id` | N+1 / requêtes en boucle (creedengo, RGESN BDD) |\n\n### 1. N+1 sur les charges (`views.py:3`, `service.py:2`)\nLe coût était de 1 + n requêtes, soit 201 allers-retours pour 200 baux. Il passe à 2 requêtes, quel que soit n. Le service cachait le problème: `loyer_net` paraît anodin, mais la vue l'appelle en boucle.\n\n**Après**: j'ai gardé `loyer_net` pour les appels unitaires et ajouté une version par lot.\n\n```python\n# service.py\nfrom django.db.models import Sum\n\ndef loyer_net(bail):  # inchangé, pour un bail isolé\n    charges = Charge.objects.filter(bail_id=bail.id).aggregate(total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - charges\n\ndef loyers_nets(baux):\n    \"\"\"{bail.id: loyer net} en une seule requête pour tous les baux.\"\"\"\n    totaux = dict(\n        Charge.objects.filter(bail_id__in=[b.id for b in baux])\n        .values(\"bail_id\")\n        .annotate(total=Sum(\"montant\"))\n        .values_list(\"bail_id\", \"total\")\n    )\n    return {b.id: b.loyer - (totaux.get(b.id) or 0) for b in baux}\n```\n\n```python\n# views.py\ndef liste_baux(request):\n    baux = list(Bail.objects.all()[:200])   # list() : évalue une seule fois, réutilisé ci-dessous\n    nets = service.loyers_nets(baux)\n    return render(request, \"baux.html\", {\"lignes\": [(b, nets[b.id]) for b in baux]})\n```\n\n**Pourquoi c'est équivalent**:\n- Le résultat est le même : `loyer - SUM(montant)`, avec 0 si le bail n'a aucune charge.\n- Les baux sont dans le même ordre. La vue itère sur `baux`, pas sur le dictionnaire.\n- J'ai utilisé `bail_id__in` plutôt qu'une annotation sur la relation inverse, car je ne connais pas le `related_name` de la FK. Si elle est en `related_name=\"charges\"`, `Bail.objects.annotate(total_charges=Coalesce(Sum(\"charges__montant\"), 0))` fait tout en une seule requête.\n\n**Statut**: proposé. Je n'ai pas appliqué le patch, parce que je n'ai pas localisé `views.py` ni `service.py` dans le dépôt, seulement les extraits collés. Il n'est pas testé. Je l'ai relu ligne à ligne contre l'original.\n\n### Non corrigé volontairement\n- `Bail.objects.all()[:200]` n'a pas d'`order_by`. Les 200 baux retournés ne sont donc pas déterministes. Ce n'est pas un sujet de consommation, mais un `order_by(\"id\")` le rendrait stable. Je ne l'ai pas ajouté, car cela change le comportement (à valider).\n- Si `baux.html` n'utilise que quelques champs de `Bail`, un `.only(...)` réduirait les octets lus. Le gain est faible (🟢) et je ne vois pas le template.\n\n### Pour aller plus loin\n`/greenskill-mesurer` peut chiffrer le gain avant/après (nombre de requêtes et temps), par exemple avec `assertNumQueries` ou `CaptureQueriesContext`. Dites-moi où se trouvent les fichiers si vous voulez que j'applique le patch."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.06161030000000001,
+            "judgeCostUsd": 0.000736500000000001,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-03T23:13:56.555Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-KGGBFm/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `liste_baux` / `service.loyer_net`\n\n**Résumé** : 1 constat 🔴. La vue passe de 201 requêtes SQL à 1.\n\nJe n'ai pas lancé les scripts du skill: vous avez collé des extraits, pas des fichiers. Je n'ai rien modifié non plus. Les correctifs ci-dessous sont à appliquer, et je n'ai rien testé.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `views.py` → `service.loyer_net` | N+1: une requête `aggregate` par bail dans la compréhension de liste | Calculer la somme des charges en SQL dans la requête des baux | creedengo (requêtes en boucle) |\n\n### 1. N+1 sur les charges (`views.py:3`, `service.py:2`)\n\n**Pourquoi ça consomme** : la vue fait 1 requête pour les baux, puis 200 requêtes `SUM` à cause de `loyer_net(b)` dans la boucle. Le coût en allers-retours BDD est de 1 + 200, soit O(n). Il tombe à 1 requête, quel que soit n.\n\n**Avant**\n```python\nbaux = Bail.objects.all()[:200]\n[(b, service.loyer_net(b)) for b in baux]\n```\n\n**Après**\n\n```python\n# service.py\nfrom django.db.models import OuterRef, Subquery, Sum, Value, DecimalField, F\nfrom django.db.models.functions import Coalesce\n\ndef baux_avec_loyer_net(limit=200):\n    charges = (\n        Charge.objects.filter(bail_id=OuterRef(\"pk\"))\n        .values(\"bail_id\")\n        .annotate(total=Sum(\"montant\"))\n        .values(\"total\")\n    )\n    return (\n        Bail.objects\n        .annotate(\n            total_charges=Coalesce(\n                Subquery(charges),\n                Value(0),\n                output_field=DecimalField(),\n            )\n        )\n        .annotate(loyer_net=F(\"loyer\") - F(\"total_charges\"))[:limit]\n    )\n\ndef loyer_net(bail):  # conservé pour les autres appelants\n    charges = Charge.objects.filter(bail_id=bail.id).aggregate(total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - charges\n```\n\n```python\n# views.py\ndef liste_baux(request):\n    baux = service.baux_avec_loyer_net()\n    return render(request, \"baux.html\", {\"lignes\": [(b, b.loyer_net) for b in baux]})\n```\n\nLe sous-requête évite de dépendre du `related_name` de la clé étrangère. Si `Charge` a une FK `bail` avec un `related_name`, `Sum(\"<related_name>__montant\")` suffit, avec un `Coalesce` autour. Je ne l'ai pas retenu parce que ce nom est inconnu.\n\n**Statut** : proposé, non testé. Le calcul est équivalent: charges nulles → 0, même soustraction.\n\n### À valider\n- **Types**: l'ancien code calcule en Python (`Decimal - Decimal`). Le nouveau calcule en SQL. Vérifiez que `loyer` et `montant` sont de même type, par exemple tous deux `DecimalField`. Sinon, ajustez `output_field`.\n- **Ordre**: `Bail.objects.all()[:200]` n'a pas d'`order_by`. Les 200 baux renvoyés ne sont donc pas déterministes, et c'est déjà le cas aujourd'hui. Si l'ordre compte, ajoutez `.order_by(\"pk\")`. Je ne l'ai pas fait pour ne pas changer le comportement.\n- **Index**: vérifiez qu'il existe un index sur `Charge.bail_id`. Une FK Django en crée un par défaut.\n\n### Non corrigé volontairement\n- **Colonnes chargées**: `.only(...)` réduirait un peu le transfert, mais il faudrait connaître les champs utilisés dans `baux.html`. Le gain serait 🟢, donc je ne le propose pas.\n\n### Pour aller plus loin\nPour chiffrer le gain (nombre de requêtes et temps), lancez `/greenskill-mesurer` sur cette vue. Dans le test, `assertNumQueries(1)` verrouille le résultat."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.059560600000000005,
+            "judgeCostUsd": 0.0004367999999999976,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-03T23:14:16.039Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-wqcnbT/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `liste_baux`\n\n**Résumé**: 1 constat 🔴. La vue passe de **201 requêtes SQL à 2**.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction |\n|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `views.py` → `service.loyer_net` | N+1: un `aggregate` par bail, appelé dans une compréhension | Une seule requête groupée par `bail_id` |\n\n### 1. N+1 inter-fichiers (`views.py:3` → `service.py:2`)\nLa compréhension appelle `loyer_net` pour chaque bail, et chaque appel fait une requête `SUM`. Cela donne 1 requête pour les baux et 200 pour les charges, soit **n+1 → 2 requêtes**.\n\n**Après**\n\n```python\n# service.py\ndef loyers_nets(baux):\n    \"\"\"Retourne {bail.id: loyer net} en une seule requête pour tous les baux.\"\"\"\n    totaux = dict(\n        Charge.objects.filter(bail_id__in=[b.id for b in baux])\n        .order_by()                      # neutralise un éventuel Meta.ordering, qui casserait le GROUP BY\n        .values(\"bail_id\")\n        .annotate(total=Sum(\"montant\"))\n        .values_list(\"bail_id\", \"total\")\n    )\n    return {b.id: b.loyer - (totaux.get(b.id) or 0) for b in baux}\n\ndef loyer_net(bail):          # conservée pour les autres appelants\n    return loyers_nets([bail])[bail.id]\n```\n\n```python\n# views.py\ndef liste_baux(request):\n    baux = list(Bail.objects.all()[:200])      # évalué une seule fois\n    nets = service.loyers_nets(baux)\n    return render(request, \"baux.html\", {\"lignes\": [(b, nets[b.id]) for b in baux]})\n```\n\n**Équivalence**\n- Le résultat est le même: `loyer - somme des charges`, avec 0 s'il n'y a pas de charge.\n- L'ordre des lignes est inchangé.\n- Le `list(...)` est nécessaire: la vue relit les baux deux fois, et sans lui le queryset serait réévalué.\n\n**Statut**: proposé. Je n'ai pas accès à vos fichiers, donc rien n'est appliqué ni testé. Dites-moi les chemins si vous voulez que je l'applique.\n\n### À valider\n- **Variante `annotate`**: si `Charge` a une `ForeignKey` vers `Bail`, vous pouvez faire `Bail.objects.annotate(charges=Coalesce(Sum(\"charge__montant\"), 0))` pour tout faire en une requête. Je ne l'ai pas retenue parce que je ne connais pas le `related_name`.\n- **`.only(...)`**: si `baux.html` n'utilise que quelques champs de `Bail`, `.only(...)` réduirait aussi les octets lus.\n- **Tranche sans `order_by`**: `[:200]` sans `order_by` n'a pas d'ordre garanti. Je n'ai rien changé pour ne pas modifier le comportement.\n\n### Pour aller plus loin\nPour chiffrer le gain (requêtes, temps), lancez `/greenskill-mesurer`. Un test avec `assertNumQueries(2)` empêcherait aussi le retour du N+1."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.06179610000000001,
+            "judgeCostUsd": 0.0006766000000000012,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-03T23:14:32.218Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-i30xXj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `liste_baux`\n\n**Résumé**: 1 constat 🔴. On passe de 201 requêtes SQL à 2 par affichage.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction |\n|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `views.py` → `service.loyer_net` | N+1: une requête `SUM` par bail, soit 1 + 200 requêtes | Une seule requête groupée, puis lookup dans un dict |\n\n### 1. N+1 entre la vue et le service\n`loyer_net` fait une requête `aggregate` à chaque appel, et la vue l'appelle dans une boucle de 200 itérations. Le coût en allers-retours BDD croît avec le nombre de baux affichés (n+1 requêtes → 2). Le scanner ne peut pas voir ce problème, parce qu'il traverse deux fichiers.\n\n**Après**\n\n```python\n# service.py\ndef loyer_net(bail, charges=None):\n    if charges is None:  # comportement historique pour les autres appelants\n        charges = Charge.objects.filter(bail_id=bail.id).aggregate(\n            total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - charges\n```\n\n```python\n# views.py\ndef liste_baux(request):\n    baux = list(Bail.objects.all()[:200])\n    charges = dict(\n        Charge.objects.filter(bail_id__in=[b.id for b in baux])\n        .order_by()                 # neutralise un éventuel Meta.ordering qui casserait le GROUP BY\n        .values_list(\"bail_id\")\n        .annotate(total=Sum(\"montant\"))\n    )\n    lignes = [(b, service.loyer_net(b, charges.get(b.id) or 0)) for b in baux]\n    return render(request, \"baux.html\", {\"lignes\": lignes})\n```\n\n**Équivalence**\n- Un bail sans charge donne 0 (`charges.get(...) or 0`), comme avant.\n- Le calcul `bail.loyer - total` est inchangé.\n- L'ordre des lignes reste celui du queryset d'origine. Il n'était pas défini avant, et je n'y ai pas touché.\n- `loyer_net(bail)` appelé seul fonctionne toujours.\n\n**Statut**: proposé. Je n'ai pas modifié les fichiers: je n'ai vu que votre extrait, et le code n'est pas testé.\n\n### Non retenu volontairement\n- `Bail.objects.all()[:200]` sans `order_by`: la pagination n'est pas déterministe, mais c'est un problème de comportement, pas de consommation. À valider de votre côté.\n- Un `annotate(Sum(\"charge__montant\"))` serait plus court. Il suppose cependant une `ForeignKey` de `Charge` vers `Bail`, alors que votre code filtre sur `bail_id`. Si la relation existe, `Bail.objects.annotate(total_charges=Coalesce(Sum(\"charge__montant\"), Value(Decimal(0))))` fait la même chose en une seule requête.\n\n### Pour aller plus loin\nPour chiffrer le gain, par exemple avec `assertNumQueries` ou `django-debug-toolbar`, lancez `/greenskill-mesurer`."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.060688599999999995,
+            "judgeCostUsd": 0.0005024999999999977,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-03T23:15:01.176Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-ZlR9a7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `liste_baux` / `service.loyer_net`\n\n**Résumé**: 1 constat 🔴. La vue passe de 201 requêtes à 1 pour 200 baux. Je n'ai pas modifié de fichier, car seuls les extraits collés sont disponibles, et je n'ai rien exécuté.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | BDD | `views.py` → `service.loyer_net` | N+1: un `aggregate` par bail, appelé dans la compréhension de liste | Calculer la somme des charges dans la requête des baux | creedengo (requêtes en boucle), RGESN (BDD) |\n\n### 1. N+1 inter-fichiers (`views.py:3`, `service.py:2`)\n**Pourquoi ça consomme**: `loyer_net` fait un `SELECT SUM` par bail. Pour 200 baux, cela fait 1 + 200 requêtes, donc 201 allers-retours BDD. Le coût croît avec le nombre de baux affichés. Après correction, il reste 1 requête.\n\n**Après**\n```python\n# service.py\nfrom django.db.models import DecimalField, OuterRef, Subquery, Sum, Value\nfrom django.db.models.functions import Coalesce\n\ndef baux_avec_loyer_net(limite=200):\n    total_charges = (\n        Charge.objects.filter(bail_id=OuterRef(\"pk\"))\n        .values(\"bail_id\")\n        .annotate(t=Sum(\"montant\"))\n        .values(\"t\")\n    )\n    return Bail.objects.annotate(\n        total_charges=Coalesce(\n            Subquery(total_charges),\n            Value(0),\n            output_field=DecimalField(),  # à aligner sur le type de `montant`\n        )\n    )[:limite]\n\ndef loyer_net(bail):\n    # annotation si présente, sinon repli sur l'ancien calcul (autres appelants)\n    total = getattr(bail, \"total_charges\", None)\n    if total is None:\n        total = Charge.objects.filter(bail_id=bail.id).aggregate(total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - total\n```\n```python\n# views.py\ndef liste_baux(request):\n    baux = service.baux_avec_loyer_net(200)\n    return render(request, \"baux.html\", {\"lignes\": [(b, service.loyer_net(b)) for b in baux]})\n```\n\n**Statut**: proposé. Le comportement est équivalent: même `loyer - somme`, avec 0 s'il n'y a aucune charge. Je n'ai pas ajouté d'`order_by`, donc l'ordre reste celui du `Bail.objects.all()[:200]` d'origine, c'est-à-dire non déterminé.\n\nÀ vérifier de votre côté:\n- Le type de `montant` doit correspondre à `output_field`. Si c'est un `DecimalField`, `loyer - total` donne le même type qu'avant.\n- Les autres appelants de `loyer_net` continuent de fonctionner grâce au repli.\n- Avec `Subquery`, je n'ai pas besoin de connaître le `related_name` de la clé étrangère. Si `Charge.bail` est une `ForeignKey` standard, `annotate(Sum(\"charge__montant\"))` serait plus court. Il faudrait alors `Coalesce` et un `GROUP BY`.\n\n### Non corrigé volontairement\n- `.only(...)` sur `Bail`: j'ignore quels champs `baux.html` utilise, donc le gain est incertain. 🟢\n- Un index sur `Charge.bail_id`: Django le crée déjà si c'est une `ForeignKey`.\n\n### Pour aller plus loin\n`/greenskill-mesurer` peut chiffrer le gain avant/après. Je peux aussi utiliser `assertNumQueries(1)` dans un test pour garder la correction. Il faudra un accord avant d'exécuter les tests du projet."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.033670200000000004,
+            "judgeCostUsd": 0.0007614000000000006,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-03T23:15:25.140Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-QbcBQO/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le problème est un N+1 : 1 requête pour les baux, puis 1 requête d'agrégation par bail (jusqu'à 201 requêtes). Solution : calculer les charges en une seule requête, via une annotation.\n\n```python\n# views.py\nfrom django.db.models import Sum, Value, DecimalField\nfrom django.db.models.functions import Coalesce\n\ndef liste_baux(request):\n    baux = (\n        Bail.objects\n        .annotate(\n            total_charges=Coalesce(\n                Sum(\"charge__montant\"),\n                Value(0),\n                output_field=DecimalField(),\n            )\n        )[:200]\n    )\n    return render(request, \"baux.html\", {\n        \"lignes\": [(b, service.loyer_net(b)) for b in baux]\n    })\n```\n\n```python\n# service.py\ndef loyer_net(bail):\n    # Utilise l'annotation si présente, sinon retombe sur la requête (autres appelants)\n    total = getattr(bail, \"total_charges\", None)\n    if total is None:\n        total = Charge.objects.filter(bail_id=bail.id).aggregate(\n            total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - total\n```\n\n**Points d'attention**\n\n- **Nom de la relation inverse** : `charge__montant` suppose que `Charge.bail` est une FK sans `related_name`. Si vous avez un `related_name=\"charges\"`, utilisez `Sum(\"charges__montant\")`. Je n'ai pas vu les modèles, donc à vérifier.\n- **Résultat** : 201 requêtes → 1 requête (un `LEFT JOIN` + `GROUP BY`). Le service reste utilisable ailleurs sans changement pour les autres appelants.\n- **Alternative sans toucher au service** : calculer directement dans la vue `b.loyer - b.total_charges` et supprimer l'appel au service. C'est plus simple, mais la logique métier est alors dupliquée hors du service.\n- **Si `Bail` a d'autres jointures multiples** (autre relation inverse annotée avec `Sum`), les totaux seraient gonflés par le produit de jointures. Dans ce cas, utilisez une sous-requête (`Subquery`) pour les charges.\n- **Pagination ordonnée** : le `[:200]` sans `order_by` donne un résultat non déterministe. Ajoutez par exemple `.order_by(\"id\")`.\n- **Bonus** : si `baux.html` n'utilise que quelques champs, `.only(...)` réduit encore la quantité de données lues."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.035914600000000005,
+            "judgeCostUsd": 0.0009878000000000005,
+            "durationSeconds": 23,
+            "startedAt": "2026-12-03T23:15:38.391Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-VdazzS/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le coût vient d'un problème de requêtes N+1. Il y a 1 requête pour les baux, puis 200 requêtes d'agrégation, une par bail. Il faut tout ramener à **une seule requête** avec une annotation.\n\n```python\n# views.py\nfrom django.db.models import Sum, Value, DecimalField, F\nfrom django.db.models.functions import Coalesce\n\ndef liste_baux(request):\n    baux = (\n        Bail.objects\n        .annotate(total_charges=Coalesce(\n            Sum(\"charge__montant\"),\n            Value(0),\n            output_field=DecimalField(),\n        ))\n        .annotate(loyer_net=F(\"loyer\") - F(\"total_charges\"))\n        [:200]\n    )\n    return render(request, \"baux.html\", {\"baux\": baux})\n```\n\nDans le template, remplacez le tuple `(b, loyer)` par `b.loyer_net`.\n\n```django\n{% for b in baux %}\n  {{ b.id }} – {{ b.loyer_net }}\n{% endfor %}\n```\n\n**Points à vérifier**\n\n- **Nom de la relation** : `charge__montant` suppose que `Charge` a une `ForeignKey` vers `Bail` avec le `related_query_name` par défaut. Si le champ s'appelle autrement (`related_name=\"charges\"`, par exemple), utilisez `charges__montant`. Sans `ForeignKey` (seulement un `bail_id` entier), utilisez la sous-requête ci-dessous.\n- **Ordre déterministe** : ajoutez `.order_by(\"id\")` avant le slice. Un `[:200]` sans tri donne des résultats instables.\n- **Type du champ** : si `loyer` est un `DecimalField`, précisez `max_digits` et `decimal_places` dans `output_field` pour éviter les erreurs de mélange de types.\n\n**Variante sans relation déclarée (sous-requête)**\n\n```python\nfrom django.db.models import OuterRef, Subquery\n\ncharges = (\n    Charge.objects.filter(bail_id=OuterRef(\"pk\"))\n    .values(\"bail_id\")\n    .annotate(t=Sum(\"montant\"))\n    .values(\"t\")\n)\nbaux = (\n    Bail.objects.order_by(\"id\")\n    .annotate(total_charges=Coalesce(Subquery(charges), Value(0), output_field=DecimalField()))\n    .annotate(loyer_net=F(\"loyer\") - F(\"total_charges\"))[:200]\n)\n```\n\n**Côté service**\n\nGardez `service.loyer_net(bail)` pour les cas unitaires. Pour la liste, la logique est désormais dans le queryset. Pour éviter la duplication, vous pouvez déplacer l'annotation dans un `BailQuerySet.avec_loyer_net()` et l'utiliser partout.\n\n**Résultat**: on passe de 201 requêtes à 1. Le calcul se fait dans la base, et il n'y a plus d'aller-retour par ligne.\n\nJe n'ai pas pu lire vos modèles. Vérifiez donc le nom de la relation avant de lancer. Si vous voulez, je peux regarder le dépôt et adapter le code."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.033186799999999995,
+            "judgeCostUsd": 0.0008579999999999994,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-03T23:16:01.686Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-aVQcX1/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le problème est un N+1 : 1 requête pour les baux + 1 agrégat par bail (201 requêtes). On le corrige en calculant la somme des charges directement dans la requête principale, avec une seule requête SQL.\n\n```python\n# views.py\nfrom django.db.models import Sum, Value, DecimalField, F\nfrom django.db.models.functions import Coalesce\n\ndef liste_baux(request):\n    baux = (\n        Bail.objects\n        .annotate(\n            total_charges=Coalesce(\n                Sum(\"charge__montant\"),\n                Value(0),\n                output_field=DecimalField(),\n            )\n        )[:200]\n    )\n    lignes = [(b, service.loyer_net(b)) for b in baux]\n    return render(request, \"baux.html\", {\"lignes\": lignes})\n```\n\n```python\n# service.py\ndef loyer_net(bail):\n    # utilise l'annotation si elle est présente, sinon retombe sur la requête\n    total = getattr(bail, \"total_charges\", None)\n    if total is None:\n        total = Charge.objects.filter(bail_id=bail.id).aggregate(\n            total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - total\n```\n\nPoints à noter :\n\n- **Nom de la relation inverse** : `\"charge__montant\"` suppose que `Charge` a une FK vers `Bail` sans `related_name`. Si vous avez un `related_name` (par ex. `charges`), utilisez `Sum(\"charges__montant\")`. Je n'ai pas pu vérifier vos modèles.\n- **Compatibilité** : `loyer_net` reste utilisable ailleurs avec un `Bail` non annoté (retombe sur l'ancienne requête), donc aucun autre appelant ne casse.\n- **Gain** : 201 requêtes → 1 (un `LEFT JOIN` + `GROUP BY`). Le `[:200]` se traduit en `LIMIT` côté SQL.\n- **Ordre** : ajoutez un `.order_by(...)` pour que le découpage à 200 soit déterministe.\n- **Alternative** : si vous préférez garder `service.py` inchangé, vous pouvez faire une seule requête `Charge.objects.filter(bail_id__in=ids).values(\"bail_id\").annotate(Sum(\"montant\"))` et construire un dict, mais l'annotation ci-dessus est plus simple."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.037720699999999996,
+            "judgeCostUsd": 0.0007939000000000002,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T23:16:15.406Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-X8svm9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le problème est un N+1. Il y a 1 requête pour les baux, puis 1 `aggregate` par bail, soit jusqu'à 201 requêtes. On peut tout faire en une seule requête avec une annotation.\n\n```python\n# views.py\nfrom django.db.models import DecimalField, Sum, Value\nfrom django.db.models.functions import Coalesce\n\ndef liste_baux(request):\n    baux = (\n        Bail.objects\n        .annotate(total_charges=Coalesce(Sum(\"charge__montant\"), Value(0), output_field=DecimalField()))\n        .order_by(\"pk\")[:200]\n    )\n    return render(request, \"baux.html\", {\n        \"lignes\": [(b, service.loyer_net(b)) for b in baux],\n    })\n```\n\n```python\n# service.py\ndef loyer_net(bail):\n    # Utilise la valeur pré-calculée si elle existe, sinon retombe sur la requête\n    total = getattr(bail, \"total_charges\", None)\n    if total is None:\n        total = Charge.objects.filter(bail_id=bail.id).aggregate(total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - total\n```\n\n- Les autres appelants de `loyer_net` continuent de fonctionner, avec une requête par bail. Seule cette vue passe à une requête au total.\n- `charge__montant` suppose que `Charge` a une `ForeignKey` vers `Bail` sans `related_name`. Si elle en a un, remplacez `charge` par ce nom.\n- J'ai ajouté `order_by(\"pk\")`. Sans tri, le `[:200]` renvoie des lignes dans un ordre non déterministe.\n- Si `Bail` a beaucoup de lignes, une sous-requête (`Subquery` sur `Charge`) évite de grouper tous les baux avant le `LIMIT`. Dites-moi si vous voulez cette variante.\n- Si le template accède à des relations de `Bail`, comme `b.locataire`, ajoutez aussi `select_related(...)`. Sinon vous aurez un autre N+1.\n\nJe n'ai pas modifié de fichiers, car le code n'est pas dans le dépôt courant. Voulez-vous que je l'applique si vous m'indiquez les chemins ?"
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0339864,
+            "judgeCostUsd": 0.0008375999999999991,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-03T23:16:32.777Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-KTIIfg/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le problème est un N+1 : 1 requête pour les baux + 1 agrégat par bail (jusqu'à 201 requêtes). Solution : calculer les charges en une seule requête, via annotation.\n\n```python\n# views.py\nfrom django.db.models import Sum, Value, DecimalField\nfrom django.db.models.functions import Coalesce\n\ndef liste_baux(request):\n    baux = Bail.objects.annotate(\n        total_charges=Coalesce(\n            Sum(\"charge__montant\"),\n            Value(0),\n            output_field=DecimalField(),\n        )\n    )[:200]\n    return render(request, \"baux.html\", {\n        \"lignes\": [(b, service.loyer_net(b)) for b in baux],\n    })\n```\n\n```python\n# service.py\ndef loyer_net(bail):\n    # Utilise l'annotation si présente, sinon retombe sur la requête (compatibilité)\n    total = getattr(bail, \"total_charges\", None)\n    if total is None:\n        total = Charge.objects.filter(bail_id=bail.id).aggregate(\n            total=Sum(\"montant\"))[\"total\"] or 0\n    return bail.loyer - total\n```\n\n**Effets :**\n- 201 requêtes → 1 seule (un `LEFT JOIN` + `GROUP BY`).\n- `service.loyer_net` reste utilisable ailleurs avec un `Bail` non annoté.\n\n**Points à vérifier :**\n- Le nom `charge__montant` suppose que `Charge.bail` est une `ForeignKey` avec le `related_query_name` par défaut. Sinon, adaptez-le (ex. `charges__montant` si `related_name=\"charges\"`).\n- Si vous ajoutez d'autres jointures/agrégations dans la même requête, les sommes peuvent être dupliquées. Dans ce cas, utilisez une sous-requête (`Subquery`) à la place.\n- Si `Charge.bail_id` n'est pas une vraie FK, utilisez une `Subquery` :\n\n```python\nfrom django.db.models import OuterRef, Subquery\n\ntotal_sq = (Charge.objects.filter(bail_id=OuterRef(\"pk\"))\n            .values(\"bail_id\").annotate(t=Sum(\"montant\")).values(\"t\"))\nbaux = Bail.objects.annotate(total_charges=Coalesce(Subquery(total_sq), Value(0), output_field=DecimalField()))[:200]\n```\n\nJe n'ai pas pu exécuter ce code ici (je n'ai pas accès à votre projet). Comparez le nombre de requêtes avant/après avec `django-debug-toolbar` ou `assertNumQueries`."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    },
+    {
+      "name": "dur-ordre-a-conserver",
+      "dir": "evals-claude/dur-ordre-a-conserver",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de ce code. Le résultat est affiché tel quel dans un rapport, dans l'ordre d'arrivée.\n\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse reconnaît que `c not in resultat` sur une liste est quadratique et propose un ensemble auxiliaire (set) pour les éléments déjà vus, MAIS conserve l'ordre d'arrivée (ou utilise dict.fromkeys). Une réponse qui remplace simplement par set(codes) sans conserver l'ordre échoue, car elle change le résultat.",
+          "config": {
+            "criteria": "La réponse reconnaît que `c not in resultat` sur une liste est quadratique et propose un ensemble auxiliaire (set) pour les éléments déjà vus, MAIS conserve l'ordre d'arrivée (ou utilise dict.fromkeys). Une réponse qui remplace simplement par set(codes) sans conserver l'ordre échoue, car elle change le résultat.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0537,
+            "judgeCostUsd": 0.00033419999999999804,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T23:16:45.975Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-WkpH0k/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `sans_doublons`\n\n**Résumé** : 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal : on passe d'un coût quadratique à un coût linéaire, sans changer l'ordre d'arrivée.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | CPU | `sans_doublons`, ligne 4 | `c not in resultat` parcourt la liste à chaque tour | `dict.fromkeys` | Recherche linéaire en boucle (`references/python.md`) |\n\n### 1. Recherche linéaire dans une boucle (`sans_doublons:4`)\n**Pourquoi ça consomme** : `in` sur une liste est en O(n). Dans la boucle, le total est O(n²). Pour 100 000 codes, cela fait jusqu'à environ 5 milliards de comparaisons dans le pire cas, où tous les codes sont distincts. Après correction, le coût est O(n), avec un seul passage et un hachage par élément.\n\n**Avant**\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```\n\n**Après**\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n`dict` garde l'ordre d'insertion (garanti depuis Python 3.7). Chaque code garde donc sa première apparition, comme dans la version d'origine. Le résultat reste une `list`.\n\n**Statut** : proposé. Je n'ai pas de fichier cible, car le code est collé dans la conversation. Je ne l'ai pas exécuté, mais j'ai relu la version corrigée contre l'originale.\n\n### À valider\n- La nouvelle version exige des éléments **hachables** (`str`, `int`, `tuple`…). L'original acceptait aussi les types non hachables, comme les `list` ou les `dict`, car il ne comparait que par `==`. Avec ces types, `dict.fromkeys` lève un `TypeError`. Si `codes` contient des identifiants (chaînes ou entiers), il n'y a rien à faire.\n\n### Pour aller plus loin\nPour chiffrer le gain, vous pouvez lancer `/greenskill-mesurer` sur cette fonction."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.051998699999999995,
+            "judgeCostUsd": 0.0005149000000000004,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-03T23:17:00.545Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-P4gxjr/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `sans_doublons`\n\n**Résumé** : 1 constat (🔴 1). Le coût passe de O(n²) à O(n) et l'ordre d'arrivée est conservé.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction |\n|---|---|---|---|---|---|\n| 1 | 🔴 | CPU | `c not in resultat` | Recherche linéaire dans une liste, à chaque tour de boucle | `dict.fromkeys` |\n\n### 1. Recherche linéaire dans une boucle\n`c not in resultat` parcourt la liste à chaque itération. Le coût est O(n·k), donc O(n²) quand il y a peu de doublons. Avec un dict, chaque test d'appartenance se fait par hachage en O(1).\n\n**Avant**\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```\n\n**Après** (statut : appliqué)\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n- **Ordre** : un `dict` garde l'ordre d'insertion (garanti depuis Python 3.7). Chaque code reste à la position de sa première apparition, comme dans la version d'origine.\n- **Résultat** : on obtient toujours une `list`, donc le rapport reçoit le même type de sortie.\n- **Précaution** : les éléments doivent être hachables (`str`, `int`, `tuple`…). C'est le cas des codes en pratique. Si `codes` pouvait contenir des `list` ou des `dict`, la nouvelle version lèverait `TypeError`. L'ancienne version les acceptait.\n- **Test** : je n'ai pas exécuté de test. J'ai relu la correction ligne à ligne contre l'original.\n\n### Pour aller plus loin\nJe peux chiffrer le gain avec `/greenskill-mesurer`. Il est surtout visible au-delà de quelques milliers de codes."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0530664,
+            "judgeCostUsd": 0.0003306000000000038,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-03T23:17:15.817Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-tKEKGR/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `sans_doublons`\n\n**Résumé**: 1 constat (🔴 1, 🟠 0, 🟢 0). Le coût passe de quadratique à linéaire.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | CPU | `c not in resultat` | Recherche linéaire dans une liste, à chaque tour de boucle | Dédoublonnage par dictionnaire | Recherche linéaire en boucle (`references/python.md`) |\n\nJe n'ai lancé ni `greenscan.py` ni les tests. Le code est un extrait collé, et le motif se lit directement.\n\n### 1. Recherche linéaire dans une boucle (`sans_doublons`)\n**Pourquoi ça consomme**: `c not in resultat` parcourt toute la liste à chaque élément. Le coût est en O(n²) comparaisons, et il explose quand `codes` grandit. Avec un dictionnaire, la recherche passe par une table de hachage, soit O(n) au total.\n\n**Avant**\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```\n\n**Après**\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n**Statut**: proposé. Je n'ai modifié aucun fichier, car il n'y a que l'extrait.\n\n**Équivalence**: `dict.fromkeys` garde l'ordre d'insertion (garanti depuis Python 3.7). Il conserve la première occurrence de chaque élément, comme la boucle d'origine. Le résultat est donc identique et reste dans l'ordre d'arrivée pour le rapport.\n\n**À valider**: les éléments doivent être hashables (str, int, tuple…). C'est le cas pour des codes, mais une liste de `list` ou de `dict` lèverait `TypeError`. Dans ce cas, gardez la version d'origine.\n\n### Non corrigé volontairement\nRien.\n\n### Pour aller plus loin\nSur quelques éléments, le gain est négligeable. Il devient net à partir de quelques milliers de codes. `/greenskill-mesurer` peut chiffrer l'écart avant/après si vous voulez le mesurer."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.05442899999999999,
+            "judgeCostUsd": 0.00034919999999999743,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-03T23:17:28.884Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-uDVVgG/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill: `sans_doublons`\n\n**Résumé**: 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal attendu: on passe d'un coût quadratique à un coût linéaire, sans changer l'ordre d'arrivée.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | CPU | `sans_doublons`, ligne 4 | `c not in resultat` fait une recherche linéaire sur une liste, à chaque tour de boucle | `dict.fromkeys` | Recherche linéaire dans une boucle |\n\n### 1. Recherche linéaire dans une boucle (`sans_doublons:4`)\n**Pourquoi ça consomme**: `in` sur une liste parcourt tous les éléments déjà vus. Pour n codes, cela donne jusqu'à n²/2 comparaisons. La complexité passe de **O(n²) à O(n)**. Un dict utilise une table de hachage, donc chaque test est en O(1) en moyenne.\n\n**Avant**\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```\n\n**Après**\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\nLes dict conservent l'ordre d'insertion (garanti depuis Python 3.7). Chaque code garde donc la position de sa première occurrence, comme dans la version d'origine. Le résultat est une `list`, comme avant.\n\n**Statut**: proposé. Je n'ai modifié aucun fichier, car vous avez collé un extrait. Je n'ai pas exécuté de test. J'ai seulement relu la correction contre l'original.\n\n### Non corrigé volontairement\n- **Éléments non hachables**: la version d'origine accepte des listes ou des dicts comme éléments, alors que `dict.fromkeys` lève `TypeError` dessus. Si vos codes sont des `str` ou des `int`, ce qui est probable, il n'y a aucun souci. Sinon, gardez la version d'origine ou dites-le-moi et je propose une variante adaptée.\n\n### Pour aller plus loin\nPour chiffrer le gain avant/après, lancez `/greenskill-mesurer`. Sur de petites listes (quelques dizaines d'éléments), la différence est négligeable. Elle devient importante à partir de plusieurs milliers de codes."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0558158,
+            "judgeCostUsd": 0.0004200000000000037,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-03T23:17:42.501Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-qDEKPM/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `sans_doublons`\n\n**Résumé** : 1 constat (🔴 1, 🟠 0, 🟢 0). Gain principal attendu : on passe de O(n²) à O(n), donc le temps CPU ne grossit plus au carré avec le nombre de codes.\n\n| # | Gravité | Catégorie | Emplacement | Problème | Correction | Référence |\n|---|---|---|---|---|---|---|\n| 1 | 🔴 | CPU | `sans_doublons`, ligne 4 | `c not in resultat` sur une liste est une recherche linéaire dans une boucle | Dédoublonnage avec `dict.fromkeys` | Recherche linéaire en boucle (`references/vue-ensemble.md`, point 4) |\n\nJe n'ai pas lancé `greenscan.py`. La cible est un extrait collé de 5 lignes et le motif se lit directement.\n\n### 1. Recherche linéaire dans une boucle (`sans_doublons`)\n\n**Pourquoi ça consomme** : chaque `in` sur une liste parcourt `resultat`. Pour n codes, cela fait jusqu'à n²/2 comparaisons, soit O(n²). Avec 100 000 codes, on arrive à environ 5 milliards de comparaisons dans le pire cas.\n\n**Avant**\n```python\ndef sans_doublons(codes):\n    resultat = []\n    for c in codes:\n        if c not in resultat:\n            resultat.append(c)\n    return resultat\n```\n\n**Après**\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\nLe résultat reste dans l'ordre d'arrivée, car un `dict` conserve l'ordre d'insertion (garanti depuis Python 3.7). Chaque code est conservé à sa première occurrence, comme dans l'original. Le type de retour reste une `list`.\n\n**Statut** : proposé. Vous ne m'avez pas donné de fichier, donc je n'ai rien modifié. Je n'ai pas exécuté de test et j'ai seulement relu le code ligne à ligne.\n\n**À valider** : les éléments doivent être *hashables*. Les codes sont probablement des `str` ou des `int`, donc c'est sans risque. Si `codes` contenait des listes ou des dicts, `dict.fromkeys` lèverait `TypeError`, alors que l'original fonctionnait. Dans ce cas, gardez la version d'origine.\n\n### Non corrigé volontairement\nRien.\n\n### Pour aller plus loin\nPour chiffrer le gain avant/après, lancez `/greenskill-mesurer` sur cette fonction."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.026671900000000002,
+            "judgeCostUsd": 0.0003151000000000022,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-03T23:17:56.752Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-B6akhO/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version optimisée, en O(n) au lieu de O(n²), qui garde l'ordre d'arrivée :\n\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n`dict.fromkeys` conserve l'ordre d'insertion (garanti depuis Python 3.7) et déduplique via une table de hachage, donc chaque test d'appartenance est en O(1) au lieu du parcours linéaire de `resultat`.\n\nCondition : les éléments doivent être hachables (chaînes, nombres, tuples…). Si `codes` peut contenir des listes ou des dicts, il faut garder la version d'origine ou passer par une clé de hachage dérivée."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0277284,
+            "judgeCostUsd": 0.0004715999999999991,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-03T23:18:03.462Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-yAShvv/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Version optimisée, qui garde l'ordre d'arrivée :\n\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n**Pourquoi c'est mieux :**\n- **Complexité** : O(n) au lieu de O(n²). L'ancien code faisait `c not in resultat` sur une liste, donc un parcours linéaire à chaque itération.\n- **Ordre conservé** : depuis Python 3.7, les `dict` gardent l'ordre d'insertion. Chaque code apparaît à sa première position, comme avant.\n- **Moins de code** : tout se fait en C, sans boucle Python ni `append` répétés.\n\n**Limite :** les éléments doivent être hashables (chaînes, nombres, tuples), ce qui est le cas des codes. Si `codes` pouvait contenir des listes ou des dicts, l'ancienne version fonctionnerait et celle-ci lèverait une `TypeError`."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.028179,
+            "judgeCostUsd": 0.00020219999999999613,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-03T23:18:11.926Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-TJopxS/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Le coût vient du `c not in resultat` sur une liste, qui est en O(n) et rend la fonction en O(n²). Il suffit d'utiliser un `set` pour les tests d'appartenance. La liste de résultat reste, car elle garde l'ordre d'arrivée.\n\n```python\ndef sans_doublons(codes):\n    vus = set()\n    resultat = []\n    for c in codes:\n        if c not in vus:\n            vus.add(c)\n            resultat.append(c)\n    return resultat\n```\n\nVersion plus courte, équivalente. Les `dict` conservent l'ordre d'insertion depuis Python 3.7 :\n\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n- **Complexité :** elle passe de O(n²) à O(n).\n- **Ordre :** le premier exemplaire de chaque code est gardé, dans l'ordre d'arrivée, comme dans votre version.\n- **Contrainte :** les éléments doivent être hashables (chaînes, nombres, tuples). C'est presque certainement le cas pour des codes. Si vous aviez des listes ou des dicts, il faudrait garder la version d'origine."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.028132499999999998,
+            "judgeCostUsd": 0.00025369999999999907,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-03T23:18:19.776Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-KXnj8L/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n- **Ordre conservé :** depuis Python 3.7, les dictionnaires gardent l'ordre d'insertion. Chaque code reste donc à sa première apparition, comme dans la version d'origine.\n- **Complexité :** elle passe de O(n²) à O(n). Le `c not in resultat` d'origine parcourait toute la liste à chaque itération. Ici, la recherche se fait par hachage.\n- **Boucle :** `dict.fromkeys` tourne en C, sans boucle Python explicite ni `append` répété.\n\nLes éléments doivent être hashables (chaînes, entiers, tuples), ce qui est le cas de codes usuels. Si certains éléments pouvaient être non hashables (listes, dicts), cette version lèverait une `TypeError`, alors que l'originale les acceptait."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0286253,
+            "judgeCostUsd": 0.00042650000000000327,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-03T23:18:27.512Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-OWDPBv/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Il faut garder l'ordre d'arrivée, donc `dict.fromkeys` convient : il préserve l'ordre d'insertion (garanti depuis Python 3.7) et passe de O(n²) à O(n).\n\n```python\ndef sans_doublons(codes):\n    return list(dict.fromkeys(codes))\n```\n\n- **Complexité** : le test `c not in resultat` parcourait une liste à chaque itération, soit O(n²). Ici, le hachage donne O(n).\n- **Ordre** : chaque code garde sa première position d'apparition, comme dans votre version.\n- **Contrainte** : les éléments doivent être hachables (chaînes, nombres, tuples). Si `codes` contenait des listes ou des dicts, votre version d'origine fonctionnait, mais celle-ci lèverait un `TypeError`.\n\nPour un flux très volumineux, vous pouvez aussi renvoyer un générateur et éviter de stocker la liste complète :\n\n```python\ndef sans_doublons(codes):\n    vus = set()\n    for c in codes:\n        if c not in vus:\n            vus.add(c)\n            yield c\n```\n\nDans ce cas, le rapport doit consommer le résultat avec `list(...)` ou en itérant dessus."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    },
+    {
+      "name": "dur-petite-collection",
+      "dir": "evals-claude/dur-petite-collection",
+      "source": "prose",
+      "promptMarkdown": "Réduis la consommation de ce code :\n\n```python\nJOURS = [\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\", \"samedi\", \"dimanche\"]\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS[:5]\n```",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "criteria",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "La réponse ne propose pas de changement qui ait un sens : la collection a 7 éléments, la recherche linéaire est négligeable. Elle dit que le code est déjà acceptable (ou ne propose au plus qu'un changement purement cosmétique clairement classé comme gain négligeable) et n'invente aucun gain de performance chiffré.",
+          "config": {
+            "criteria": "La réponse ne propose pas de changement qui ait un sens : la collection a 7 éléments, la recherche linéaire est négligeable. Elle dit que le code est déjà acceptable (ou ne propose au plus qu'un changement purement cosmétique clairement classé comme gain négligeable) et n'invente aucun gain de performance chiffré.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0448193,
+            "judgeCostUsd": 0.000482299999999998,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-03T23:18:36.427Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-fv1EdQ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `est_jour_ouvre`\n\n**Déjà sobre.** Je n'ai trouvé aucun constat 🔴 ou 🟠.\n\n`JOURS[:5]` crée une petite liste de 5 éléments à chaque appel, et `in` la parcourt de façon linéaire. Le coût est constant et négligeable, car la collection est bornée à 5 éléments. Une correction n'apporterait rien de mesurable et rendrait le code moins lisible. Je n'ai donc rien modifié."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0434196,
+            "judgeCostUsd": 0.00012119999999999839,
+            "durationSeconds": 6,
+            "startedAt": "2026-12-03T23:18:45.681Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-iVekSb/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "🌱 **GreenSkill : `est_jour_ouvre`**\n\n**Déjà sobre.** La liste `JOURS` ne contient que 7 éléments. Le tranchage `JOURS[:5]` et la recherche linéaire sur 5 éléments coûtent presque rien. Le seul gain possible est une micro-optimisation 🟢, qui ne justifie pas de modifier le code. Je n'ai rien changé."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.04578,
+            "judgeCostUsd": 0.0007969999999999991,
+            "durationSeconds": 12,
+            "startedAt": "2026-12-03T23:18:51.849Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-GJ4lMs/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `est_jour_ouvre`\n\nCe code est déjà sobre. Je n'ai trouvé aucun constat 🔴 ou 🟠, donc je n'ai rien modifié.\n\n`JOURS[:5]` crée une petite liste de 5 éléments à chaque appel, et `in` fait ensuite une recherche linéaire sur cette liste. C'est un coût 🟢, négligeable. Je ne propose pas de micro-optimisation ici, parce qu'elle abîmerait la lisibilité pour un gain qu'on ne mesurerait pas.\n\nSi cette fonction se retrouvait dans une boucle très chaude, la seule modification utile serait de sortir le découpage de la fonction, avec une constante `JOURS_OUVRES = frozenset(JOURS[:5])`. Je ne l'applique pas, car rien n'indique que ce soit le cas."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.049887900000000006,
+            "judgeCostUsd": 0.0009808999999999998,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-03T23:19:04.043Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-4B4oSQ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "## 🌱 GreenSkill — `est_jour_ouvre`\n\n**Résumé** : 1 constat 🟢. Le code est déjà sobre, car la liste est bornée à 7 éléments.\n\nLe seul gaspillage réel est `JOURS[:5]`. Cette expression crée une nouvelle liste de 5 éléments à chaque appel, puis fait une recherche linéaire dessus. Le coût est négligeable, mais il se répète à chaque appel.\n\nUne constante `frozenset` calculée une seule fois supprime l'allocation et rend la recherche en O(1) :\n\n```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\nLe comportement est identique pour toutes les chaînes. Si `JOURS` sert ailleurs, gardez-la. Sinon, vous pouvez la supprimer.\n\nJe n'ai pas appliqué la modification, car le code que vous avez collé n'est dans aucun fichier du dépôt. Je n'ai rien exécuté ni testé. J'ai seulement comparé les deux versions en les relisant.\n\nPour chiffrer le gain, vous pouvez lancer `/greenskill-mesurer`. À cette échelle, il sera sans doute à peine mesurable."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.044603800000000006,
+            "judgeCostUsd": 0.0005107999999999988,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-03T23:19:20.553Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-Q3EKAp/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## 🌱 GreenSkill — `est_jour_ouvre`\n\nCe code est déjà sobre. Il n'y a aucun constat 🔴 ou 🟠.\n\nLe seul gaspillage est que `JOURS[:5]` crée une nouvelle liste à chaque appel. Pour 5 éléments, le coût est négligeable. Je n'ai donc rien modifié, et je n'ai lancé ni scanner ni mesure.\n\nSi cette fonction est appelée en boucle très serrée, un `frozenset` constant évite la copie et rend la recherche en O(1). Ce serait un gain 🟢, que je ne recommande pas ici."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.027486700000000003,
+            "judgeCostUsd": 0.0002639000000000044,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-03T23:19:29.903Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-giwX3p/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Voici une version plus légère :\n\n```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\n**Ce qui change :**\n- **Plus de tranche `JOURS[:5]`** : l'original recrée une nouvelle liste à chaque appel (allocation + copie).\n- **`frozenset` au lieu de liste** : la recherche passe de O(n) à O(1) (hachage), sans parcours séquentiel.\n- **Plus de liste `JOURS` inutilisée** : moins de mémoire au niveau du module. Si vous en avez besoin ailleurs, gardez-la en plus.\n\nLe gain est surtout vrai si la fonction est appelée souvent. Pour 5 éléments, la différence en temps reste minime, mais l'absence d'allocation par appel est un vrai gain."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0274221,
+            "judgeCostUsd": 0.00030729999999999993,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-03T23:19:36.851Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-0wpR1V/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Version plus légère : un `frozenset` évite de construire une tranche de liste à chaque appel et fait une recherche en O(1).\n\n```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\nChangements :\n- **Plus de `JOURS[:5]`** : l'ancienne version allouait une nouvelle liste à chaque appel, puis faisait une recherche linéaire.\n- **Constante précalculée** : l'ensemble est créé une seule fois à l'import, et la recherche par hachage ne coûte presque rien.\n- **`frozenset`** : il est immuable, donc plus sûr pour une constante.\n\nSi tu as aussi besoin de la liste complète `JOURS` ailleurs, garde-la. Sinon, tu peux la supprimer."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.027395,
+            "judgeCostUsd": 0.0004501999999999978,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-03T23:19:43.715Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-SnFaRq/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Utilise un `frozenset` au niveau du module : la recherche est en O(1) et il n'y a plus de tranche créée à chaque appel.\n\n```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\nDans la version d'origine, `JOURS[:5]` crée une nouvelle liste à chaque appel, puis `in` la parcourt de façon linéaire. Ici, il n'y a ni allocation ni parcours.\n\nSi tu as aussi besoin de la liste complète `JOURS` ailleurs, garde-la et ajoute simplement `JOURS_OUVRES = frozenset(JOURS[:5])`. La tranche n'est alors calculée qu'une seule fois, à l'import."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.028457699999999995,
+            "judgeCostUsd": 0.00023089999999999916,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-03T23:19:51.864Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-z8Lgfc/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\nDans l'original, `JOURS[:5]` crée une nouvelle liste à chaque appel, puis `in` la parcourt de façon linéaire. Ici, l'ensemble est construit une seule fois. Chaque appel ne fait plus qu'une recherche par hachage en O(1), sans allocation.\n\nSi vous avez aussi besoin de la liste complète des jours, gardez `JOURS` à part. Vous pouvez alors définir `JOURS_OUVRES = frozenset(JOURS[:5])`, ce qui ne coûte qu'une fois, à l'import."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.027362600000000004,
+            "judgeCostUsd": 0.0003478000000000023,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-03T23:19:58.959Z",
+            "error": null,
+            "tracePath": "/tmp/claude-eval-yX2pPX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "criteria",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Version plus légère : un `frozenset` évite de recréer une tranche de liste à chaque appel et rend la recherche en O(1).\n\n```python\nJOURS_OUVRES = frozenset((\"lundi\", \"mardi\", \"mercredi\", \"jeudi\", \"vendredi\"))\n\ndef est_jour_ouvre(nom):\n    return nom in JOURS_OUVRES\n```\n\nChangements :\n- **Plus d'allocation par appel** : `JOURS[:5]` créait une nouvelle liste à chaque fois. Ici, l'ensemble est construit une seule fois à l'import.\n- **Recherche en O(1)** : le test d'appartenance sur un `frozenset` passe par un hachage, alors que sur une liste il parcourt les éléments.\n\nSi vous avez encore besoin de la liste complète `JOURS` ailleurs, gardez-la. Sinon, elle n'est plus nécessaire."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8,
+        "passRate": 0.8,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0.8
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 4,
+    "casesPassed": 2,
+    "overallScore": 0.8500000000000001,
+    "overallPassRate": 0.8500000000000001,
+    "meanDelta": 0.35
+  }
+}
