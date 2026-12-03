@@ -1,5 +1,5 @@
 {
- "_doc": "Vérité terrain annotée à la main : problèmes réels attendus par fichier. Les fichiers de evals/pieges/ et exemples/apres/ ne doivent produire aucune piste 🔴/🟠 (hors lignes marquées « greenskill: ignore »).",
+ "_doc": "Vérité terrain annotée à la main : problèmes réels attendus par fichier. Les fichiers de evals/pieges/ et exemples/apres/ ne doivent produire aucune piste 🔴/🟠 (hors lignes marquées « greenskill: ignore »). Les fichiers de evals/cas/ contiennent chacun une variante énergivore et une variante sobre : la sobre ne doit pas être signalée.",
  "attendus": {
   "exemples/avant/LotsService.cs": [
    {
@@ -146,6 +146,38 @@
    {
     "ligne": 16,
     "regle": "IO-LOOP"
+   }
+  ],
+  "evals/cas/api_biens.js": [
+   {
+    "ligne": 6,
+    "regle": "LOG-DEBUG"
+   },
+   {
+    "ligne": 9,
+    "regle": "NO-PAGINATION"
+   },
+   {
+    "ligne": 10,
+    "regle": "NO-CACHE"
+   }
+  ],
+  "evals/cas/BiensController.cs": [
+   {
+    "ligne": 6,
+    "regle": "NO-PAGINATION"
+   }
+  ],
+  "evals/cas/LotRepository.java": [
+   {
+    "ligne": 3,
+    "regle": "NO-PAGINATION"
+   }
+  ],
+  "evals/cas/journal.py": [
+   {
+    "ligne": 3,
+    "regle": "LOG-DEBUG"
    }
   ]
  },

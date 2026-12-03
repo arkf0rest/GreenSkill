@@ -13,7 +13,7 @@ Deux skills complémentaires :
 | | |
 |---|---|
 | **Détecter** | Scanner sans dépendance (`greenscan.py`, 6 langages + HTML/SQL), puis lecture par Claude qui suit les appels entre fichiers (N+1 cachés) |
-| **Corriger** | 8 fiches avant/après par langage, idiomes du framework en place, correction refusée si l'équivalence est douteuse |
+| **Corriger** | 9 fiches avant/après (langages, SQL, front, API et données), idiomes du framework en place, correction refusée si l'équivalence est douteuse |
 | **Prouver** | `greenmesure.py` : médiane sur n exécutions, processus neufs, énergie RAPL ; démo chiffrée dans `exemples/bench/` |
 | **Justifier** | Règles reliées à **creedengo** (ex-ecoCode, Green Code Initiative : EC72 SQL en boucle, EC74 `SELECT *`, EC75 concaténation…) et à la thématique **RGESN 2024** |
 | **Fiabiliser** | `evals/` : vérité terrain annotée, rappel/précision, pièges anti-faux-positifs, 4 scénarios de test du skill |
@@ -22,7 +22,7 @@ Deux skills complémentaires :
 | **Rester frugal** | Scanner d'abord, puis seulement les fiches utiles : l'analyse elle-même consomme peu de tokens |
 
 ## Résultats sur nos exemples
-- Scanner évalué par `evals/run_evals.py` : **rappel 97 % (33/34), précision 100 %, 0 alerte sur le
+- Scanner évalué par `evals/run_evals.py` : **rappel 98 % (39/40), précision 100 %, 0 alerte sur le
   code sobre**. Le seul raté (N+1 par accès `bail.locataire.nom`) est laissé à Claude, qui le trouve à
   la lecture. Attention : jeu de test petit et construit par nous ; le vrai test sera le code du sujet national.
 - `exemples/bench/bench_demo.py` (SQLite en mémoire, 3 000 baux) :
@@ -38,18 +38,31 @@ La ligne « concaténation » est volontaire : en CPython, `+=` est déjà optim
 de mémoire. Le skill classe donc ce motif 🟢 en Python (il reste 🟠 en C#/Java, où il est O(n²)).
 **On mesure au lieu de supposer.**
 
+## Une IA frugale
+Faire tourner une IA consomme aussi : le skill est conçu pour que l'analyse coûte le moins de tokens possible.
+- **Chargement progressif** : tant qu'il n'est pas déclenché, seul le nom et la description du skill
+  (~60 tokens) sont dans le contexte. Une fois actif : `SKILL.md` (~2 600 tokens) + **uniquement** les fiches
+  du langage concerné (~600 à 1 000 tokens chacune), soit ~4 500 tokens pour un projet web typique au lieu
+  de ~10 000 si tout était chargé (estimations : nombre de caractères / 4).
+- **Scanner d'abord** : `greenscan.py` (déterministe, quelques millisecondes, 0 token) désigne les lignes
+  suspectes ; Claude ne lit que celles-là et leurs appels, pas tout le dépôt.
+- **Pas d'optimisation gratuite** : le skill a pour consigne de ne pas produire de rapport sur du code déjà
+  sobre (vérifié par le scénario « code déjà sobre » de `evals/scenarios.json`).
+- **CI sans IA** : le garde-fou quotidien (`--fail-on forte`) tourne sans appel à un modèle ; l'IA n'intervient
+  que pour corriger.
+
 ## Contenu
 ```
 greenskill-analyser/              # skill 1
 ├── SKILL.md
-├── references/                   # js-ts, python, php, csharp, java, sql-orm, front-web, mesurer (+ projet.md généré)
+├── references/                   # js-ts, python, php, csharp, java, sql-orm, front-web, api-donnees, mesurer (+ projet.md généré)
 └── scripts/
     ├── greenscan.py              # scanner heuristique, --json, --fail-on
     └── profil_projet.py          # génère references/projet.md
 greenskill-mesurer/               # skill 2
 ├── SKILL.md
 └── scripts/greenmesure.py        # mesure avant/après
-evals/                            # attendus.json, run_evals.py, scenarios.json, pieges/
+evals/                            # attendus.json, run_evals.py, scenarios.json, pieges/, cas/
 ci/                               # greenskill.yml (GitHub Action), pre-commit-config.yaml, pre-commit-sans-outil.sh
 exemples/                         # avant/, apres/ (5 langages), bench/, GREENSKILL_RAPPORT.md
 ```
@@ -67,6 +80,17 @@ python3 .claude/skills/greenskill-analyser/scripts/profil_projet.py . \
 cp ci/greenskill.yml .github/workflows/                                    # garde-fou CI
 ```
 Puis dans Claude Code : `/greenskill-analyser src/ --rapport`, et `/greenskill-mesurer` sur les corrections 🔴.
+
+## Comment contribuer (à deux, sans se marcher dessus)
+1. Toujours partir de `main` à jour : `git checkout main && git pull`.
+2. Une branche par sujet, au nom explicite : `git checkout -b regle-cache-http`. Jamais de commit direct sur `main`.
+3. Avant de pousser : `python3 evals/run_evals.py` doit afficher `✓ OK` (la CI le relance sur chaque PR).
+   Une nouvelle règle du scanner = un cas dans `evals/cas/` + sa ligne dans `evals/attendus.json`.
+4. Pousser la branche, ouvrir une **petite** pull request (un sujet), la faire relire par l'autre, puis fusionner.
+5. Si `main` a bougé pendant ce temps : `git pull origin main` dans la branche, résoudre les conflits, repousser.
+   Pas de `push --force` sur une branche que l'autre utilise.
+6. Répartition conseillée pour éviter les conflits : un seul de nous modifie `greenscan.py` à la fois ;
+   les fiches `references/*.md` sont indépendantes et se modifient en parallèle sans risque.
 
 ## Commandes utiles
 ```bash
