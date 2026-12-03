@@ -54,6 +54,12 @@ def main():
     cmd = lambda v: f'"{PY}" "{os.path.join(ICI, v, "gestion_locative.py")}" --db "{db}" --sortie "{os.path.join(tmp, v)}"'
     subprocess.run([PY, os.path.join(RACINE, "greenskill-mesurer", "scripts", "greenmesure.py"),
                     "--avant", cmd("avant"), "--apres", cmd("apres"), "-n", "3"])
+    etape("5. Énergie et CO₂ estimés (CodeCarbon, optionnel)")
+    try:
+        import codecarbon  # noqa: F401
+        subprocess.run([PY, os.path.join(ICI, "mesure_carbone.py"), "-n", "3", "--duree-min", "10"])
+    except ImportError:
+        print("CodeCarbon absent : `pip install codecarbon` puis relancer, ou voir demo/RESULTATS_ENERGIE.md")
     sys.exit(0 if identiques else 1)
 
 
