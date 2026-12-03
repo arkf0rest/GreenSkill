@@ -9,6 +9,28 @@ Deux skills complémentaires :
 - **`greenskill-mesurer`** prouve le gain : tableau avant/après (requêtes, temps CPU, pic mémoire,
   énergie RAPL si disponible). Déclenché par « mesure le gain » ou `/greenskill-mesurer`.
 
+## Démarrage rapide
+```
+/plugin marketplace add arkf0rest/GreenSkill
+/plugin install greenskill@greenskill
+```
+Puis, dans Claude Code : « réduis la consommation de `demo/avant/gestion_locative.py` » ou
+`/greenskill:greenskill-analyser demo/avant`. Sans Claude : `python3 demo/lancer_demo.py` rejoue la démo
+(même résultat avant et après, chiffres affichés). Script de présentation de 5 minutes : `docs/PRESENTATION.md`.
+
+## Les chiffres en un coup d'œil (tout est rejouable)
+| Quoi | Résultat | Où |
+|---|---|---|
+| Démo « gestion locative » (3 000 baux) | 2 277 appels distants → 4 ; 5,75 s → 0,018 s (−99,7 %) ; sortie identique | `demo/RAPPORT.md` |
+| Énergie estimée (CodeCarbon, estimation) | 16,9 → 0,07 mWh par relevé (−99,6 %) ; processeur seul −98 % | `demo/RESULTATS_ENERGIE.md` |
+| Scanner sur nos exemples | rappel 98 % (40/41), précision 100 %, 0 alerte sur code sobre | `evals/run_evals.py` |
+| Corpus de 21 cas (Python, JS, Java, PHP) | sorties identiques 21/21 ; problème vu par le scanner 18/18, 0 fausse alerte | `corpus/` |
+| Avec / sans le plugin (7 cas × 5 exécutions) | score 0,91 avec, 0,57 sans ; surcoût ~1,8× par réponse | `evals-claude/README.md` |
+| Poids du skill | ~250 tokens en permanence ; ~2 150 à l'appel | `claude plugin details greenskill` |
+
+Limites assumées : jeux de test écrits par nous ; énergie estimée (pas de compteur RAPL dans notre conteneur) ;
+installation depuis claude.ai non testée ; les temps varient d'une machine à l'autre, les compteurs (requêtes, appels) non.
+
 ## Ce qui le distingue
 | | |
 |---|---|
@@ -22,10 +44,10 @@ Deux skills complémentaires :
 | **Rester frugal** | Scanner d'abord, puis seulement les fiches utiles : l'analyse elle-même consomme peu de tokens |
 
 ## Résultats sur nos exemples
-- Scanner évalué par `evals/run_evals.py` : **rappel 98 % (39/40), précision 100 %, 0 alerte sur le
+- Scanner évalué par `evals/run_evals.py` : **rappel 98 % (40/41), précision 100 %, 0 alerte sur le
   code sobre**. Le seul raté (N+1 par accès `bail.locataire.nom`) est laissé à Claude, qui le trouve à
   la lecture. Attention : jeu de test petit et construit par nous ; le vrai test sera le code du sujet national.
-- `exemples/bench/bench_demo.py` (SQLite en mémoire, 3 000 baux) :
+- `exemples/bench/bench_demo.py` (SQLite en mémoire, 3 000 baux ; temps indicatifs, ils varient d'une exécution à l'autre) :
 
 | Correction | Avant | Après |
 |---|---|---|
@@ -41,9 +63,9 @@ classe donc ce motif 🟢 en local et signale la nuance ; il reste 🟠 en C#/Ja
 ## Une IA frugale
 Faire tourner une IA consomme aussi : le skill est conçu pour que l'analyse coûte le moins de tokens possible.
 - **Chargement progressif** : tant qu'il n'est pas déclenché, seul le nom et la description du skill
-  (~60 tokens) sont dans le contexte. Une fois actif : `SKILL.md` (~2 600 tokens) + **uniquement** les fiches
-  du langage concerné (~600 à 1 000 tokens chacune), soit ~4 500 tokens pour un projet web typique au lieu
-  de ~10 000 si tout était chargé (estimations : nombre de caractères / 4).
+  (~120 tokens) sont dans le contexte. Une fois actif : `SKILL.md` (~2 150 tokens) + **uniquement** les fiches
+  du langage concerné (~600 à 1 000 tokens chacune), soit ~4 000 tokens pour un projet web typique au lieu
+  d'environ 10 000 si tout était chargé (estimations : nombre de caractères / 4).
 - **Scanner d'abord** : `greenscan.py` (déterministe, quelques millisecondes, 0 token) désigne les lignes
   suspectes ; Claude ne lit que celles-là et leurs appels, pas tout le dépôt.
 - **Pas d'optimisation gratuite** : le skill a pour consigne de ne pas produire de rapport sur du code déjà
@@ -62,7 +84,11 @@ skills/greenskill-analyser/       # skill 1
 skills/greenskill-mesurer/        # skill 2
 ├── SKILL.md
 └── scripts/greenmesure.py        # mesure avant/après
-tests/                            # test_securite.py (mesure bornée, scanner en lecture seule)
+tests/                            # test_securite.py, test_sortie.py (SARIF, --changed-only)
+corpus/                           # 21 cas avant/après rejoués (rejouer.py) + détection (detection.py)
+demo/                             # démo jury : programme avant/après, énergie CodeCarbon
+evals-claude/                     # claude plugin eval : avec / sans le plugin
+docs/                             # PRESENTATION.md (5 minutes), exemple de profil projet musée
 .claude-plugin/                   # plugin.json, marketplace.json, icon.png : plugin installable
 evals/                            # attendus.json, run_evals.py, scenarios.json, pieges/, cas/
 ci/                               # greenskill.yml (GitHub Action), pre-commit-config.yaml, pre-commit-sans-outil.sh
@@ -73,7 +99,7 @@ exemples/                         # avant/, apres/ (5 langages), bench/, GREENSK
 - **Plugin (recommandé)** — Claude Code 2.1.275 ou plus :
   ```
   /plugin marketplace add arkf0rest/GreenSkill
-  /plugin install greenskill --marketplace arkf0rest/GreenSkill
+  /plugin install greenskill@greenskill
   ```
   Les commandes sont alors `/greenskill:greenskill-analyser` et `/greenskill:greenskill-mesurer`
   (le nom court `/greenskill-analyser` fonctionne en installation « dossier de skills » ci-dessous).
@@ -81,7 +107,7 @@ exemples/                         # avant/, apres/ (5 langages), bench/, GREENSK
 - **Dans le dépôt du projet (recommandé)** : copier `skills/greenskill-analyser/` et `skills/greenskill-mesurer/`
   dans `.claude/skills/`, commiter. Toute l'équipe et la CI en profitent.
 - **Perso** : copier dans `~/.claude/skills/`.
-- **claude.ai** : Paramètres › Capacités › Skills › importer `greenskill-analyser.zip` et `greenskill-mesurer.zip`.
+- **claude.ai** (non testé par nous) : zipper chaque dossier de `skills/` puis Paramètres › Capacités › Skills › importer.
 
 ## Le jour J (sujet national connu)
 ```bash
@@ -104,7 +130,7 @@ Puis dans Claude Code : `/greenskill-analyser src/ --rapport`, et `/greenskill-m
 
 ## Commandes utiles
 ```bash
-python3 skills/greenskill-analyser/scripts/greenscan.py exemples/avant                 # 33 pistes
+python3 skills/greenskill-analyser/scripts/greenscan.py exemples/avant                 # 33 pistes (🔴 9, 🟠 16, 🟢 8)
 python3 skills/greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte  # 1 piste 🟢, code 0
 python3 evals/run_evals.py                                                       # rappel / précision
 python3 exemples/bench/bench_demo.py                                             # gains chiffrés
