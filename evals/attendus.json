@@ -179,6 +179,12 @@
     "ligne": 3,
     "regle": "LOG-DEBUG"
    }
+  ],
+  "evals/cas/cache.py": [
+   {
+    "ligne": 4,
+    "regle": "CACHE-UNBOUNDED"
+   }
   ]
  },
  "sans_alerte": [

@@ -73,3 +73,8 @@ Fichiers, connexions, sessions sans `with` → `with open(...) as f:`, `with Ses
 - `list(dict.keys())` pour tester une clé → `cle in d`.
 - Copie inutile `list(x)` / `x[:]` sur grosse liste lue seulement.
 - `+` sur listes en boucle → `extend` / `itertools.chain`.
+
+## PY8 🟢 Cache sans limite (creedengo EC89)
+`@lru_cache(maxsize=None)` ou `@functools.cache` garde chaque résultat pour toujours : avec des arguments
+très variés (identifiants, dates), la mémoire grossit sans fin. Corriger en bornant : `@lru_cache(maxsize=1024)`.
+Garder tel quel si les arguments sont peu nombreux et connus (énumération, constantes) ; le dire dans le rapport.
