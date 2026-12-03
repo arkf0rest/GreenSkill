@@ -1,0 +1,12 @@
+{
+  "name": "greenskill",
+  "version": "1.0.0",
+  "description": "Éco-conception du code : détecte et corrige les structures énergivores (CPU, mémoire, I/O, réseau, BDD, front) puis mesure le gain avant/après. Défi GreenSkill (Salvia Développement), Nuit de l'info 2026.",
+  "author": {
+    "name": "Équipe GreenSkill (Nuit de l'info 2026)"
+  },
+  "homepage": "https://github.com/arkf0rest/GreenSkill",
+  "repository": "https://github.com/arkf0rest/GreenSkill",
+  "license": "MIT",
+  "keywords": ["eco-conception", "green-it", "performance", "rgesn", "creedengo", "sobriete"]
+}

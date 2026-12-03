@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCAN = os.path.join(RACINE, "greenskill-analyser", "scripts", "greenscan.py")
+SCAN = os.path.join(RACINE, "skills", "greenskill-analyser", "scripts", "greenscan.py")
 SEUIL_RAPPEL, SEUIL_PRECISION = 0.90, 0.90
 
 

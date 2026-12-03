@@ -53,22 +53,32 @@ Faire tourner une IA consomme aussi : le skill est conçu pour que l'analyse co�
 
 ## Contenu
 ```
-greenskill-analyser/              # skill 1
+skills/greenskill-analyser/       # skill 1
 ├── SKILL.md
 ├── references/                   # js-ts, python, php, csharp, java, sql-orm, front-web, api-donnees, mesurer (+ projet.md généré)
 └── scripts/
     ├── greenscan.py              # scanner heuristique, --json, --fail-on
     └── profil_projet.py          # génère references/projet.md
-greenskill-mesurer/               # skill 2
+skills/greenskill-mesurer/        # skill 2
 ├── SKILL.md
 └── scripts/greenmesure.py        # mesure avant/après
+tests/                            # test_securite.py (mesure bornée, scanner en lecture seule)
+.claude-plugin/                   # plugin.json, marketplace.json, icon.png : plugin installable
 evals/                            # attendus.json, run_evals.py, scenarios.json, pieges/, cas/
 ci/                               # greenskill.yml (GitHub Action), pre-commit-config.yaml, pre-commit-sans-outil.sh
 exemples/                         # avant/, apres/ (5 langages), bench/, GREENSKILL_RAPPORT.md
 ```
 
 ## Installation
-- **Dans le dépôt du projet (recommandé)** : copier `greenskill-analyser/` et `greenskill-mesurer/`
+- **Plugin (recommandé)** — Claude Code 2.1.275 ou plus :
+  ```
+  /plugin marketplace add arkf0rest/GreenSkill
+  /plugin install greenskill --marketplace arkf0rest/GreenSkill
+  ```
+  Les commandes sont alors `/greenskill:greenskill-analyser` et `/greenskill:greenskill-mesurer`
+  (le nom court `/greenskill-analyser` fonctionne en installation « dossier de skills » ci-dessous).
+  Validation : `claude plugin validate . --strict`.
+- **Dans le dépôt du projet (recommandé)** : copier `skills/greenskill-analyser/` et `skills/greenskill-mesurer/`
   dans `.claude/skills/`, commiter. Toute l'équipe et la CI en profitent.
 - **Perso** : copier dans `~/.claude/skills/`.
 - **claude.ai** : Paramètres › Capacités › Skills › importer `greenskill-analyser.zip` et `greenskill-mesurer.zip`.
@@ -94,11 +104,11 @@ Puis dans Claude Code : `/greenskill-analyser src/ --rapport`, et `/greenskill-m
 
 ## Commandes utiles
 ```bash
-python3 greenskill-analyser/scripts/greenscan.py exemples/avant                 # 33 pistes
-python3 greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte  # 1 piste 🟢, code 0
+python3 skills/greenskill-analyser/scripts/greenscan.py exemples/avant                 # 33 pistes
+python3 skills/greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte  # 1 piste 🟢, code 0
 python3 evals/run_evals.py                                                       # rappel / précision
 python3 exemples/bench/bench_demo.py                                             # gains chiffrés
-python3 greenskill-mesurer/scripts/greenmesure.py \
+python3 skills/greenskill-mesurer/scripts/greenmesure.py \
   --avant "python3 exemples/bench/bench_demo.py --version avant" \
   --apres "python3 exemples/bench/bench_demo.py --version apres" -n 5
 ```

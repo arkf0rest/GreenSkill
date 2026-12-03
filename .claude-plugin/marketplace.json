@@ -1,0 +1,17 @@
+{
+  "name": "greenskill",
+  "owner": {
+    "name": "Équipe GreenSkill (Nuit de l'info 2026)"
+  },
+  "metadata": {
+    "description": "Skills Claude d'éco-conception du code (défi GreenSkill, Nuit de l'info 2026)."
+  },
+  "plugins": [
+    {
+      "name": "greenskill",
+      "source": "./",
+      "description": "Éco-conception du code : détecter, corriger et mesurer les structures énergivores.",
+      "version": "1.0.0"
+    }
+  ]
+}

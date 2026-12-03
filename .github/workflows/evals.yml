@@ -12,9 +12,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Tests de sécurité (mesure bornée, scanner en lecture seule)
+        run: python3 tests/test_securite.py
       - name: Rappel / précision du scanner
         run: python3 evals/run_evals.py
       - name: Les versions corrigées ne contiennent plus de problème grave
-        run: python3 greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte
+        run: python3 skills/greenskill-analyser/scripts/greenscan.py exemples/apres --fail-on forte
       - name: Démo de mesure
         run: python3 exemples/bench/bench_demo.py
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Manifestes et skills du plugin
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate . --strict

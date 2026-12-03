@@ -6,6 +6,6 @@ repos:
     hooks:
       - id: greenskill
         name: GreenSkill (éco-conception)
-        entry: python3 .claude/skills/greenskill-analyser/scripts/greenscan.py --min-gravite forte --fail-on forte
+        entry: python3 skills/greenskill-analyser/scripts/greenscan.py --min-gravite forte --fail-on forte
         language: system
         files: \.(py|js|jsx|ts|tsx|vue|svelte|php|cs|java|kt|sql|html|twig|cshtml)$

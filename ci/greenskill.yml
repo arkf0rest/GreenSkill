@@ -19,7 +19,7 @@ jobs:
           set +e
           echo '## 🌱 GreenSkill' >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          python3 .claude/skills/greenskill-analyser/scripts/greenscan.py . --fail-on forte | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 skills/greenskill-analyser/scripts/greenscan.py . --fail-on forte | tee -a "$GITHUB_STEP_SUMMARY"
           status=${PIPESTATUS[0]}
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $status
