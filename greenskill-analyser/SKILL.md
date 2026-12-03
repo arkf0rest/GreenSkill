@@ -2,6 +2,7 @@
 name: greenskill-analyser
 description: Détecte et corrige les structures de code énergivores (CPU, mémoire, I/O, réseau, BDD, front web). À utiliser quand on demande « réduis la consommation de… », « optimise l'impact écologique », « éco-conçois », ou via /greenskill-analyser.
 argument-hint: "[fichier|dossier|fonction] [--fix] [--rapport]"
+allowed-tools: Read, Grep, Glob, Bash(python3:*), Bash(git diff:*), Bash(git status:*)
 ---
 
 # GreenSkill : analyser et réduire la consommation du code
@@ -87,6 +88,10 @@ Classé par impact typique, du plus fort au plus faible :
    animations JS au lieu de CSS, absence de cache HTTP et de compression.
 10. **Ressources non libérées** : connexions, fichiers, flux, timers, abonnements non fermés
    → `using`, `with`, `try-with-resources`, `finally`, nettoyage des effets.
+11. **API et données** : listes sans pagination, réponses trop riches, cache HTTP désactivé,
+   pas de compression gzip/Brotli, logs DEBUG en production, données et fichiers conservés
+   sans durée de vie. → pagination, DTO, `Cache-Control` + `ETag`, compression, rétention.
+   La rétention est une décision métier et légale : pose la question, classe « à valider ».
 
 ## Fiches de référence (à charger selon le langage)
 
@@ -99,6 +104,7 @@ Classé par impact typique, du plus fort au plus faible :
 | Java / Kotlin (Spring, JPA/Hibernate) | `references/java.md` |
 | SQL et ORM (tous langages) | `references/sql-orm.md` |
 | Front web (HTML, CSS, images, réseau, cache) | `references/front-web.md` |
+| API et données (pagination, cache HTTP, compression, rétention) | `references/api-donnees.md` |
 | Mesurer le gain (outils, ordres de grandeur) | `references/mesurer.md` |
 | Profil du projet en cours (stack, idiomes, écrans critiques) | `references/projet.md` (généré) |
 

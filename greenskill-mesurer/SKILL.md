@@ -2,6 +2,7 @@
 name: greenskill-mesurer
 description: Mesure et chiffre le gain d'une optimisation d'éco-conception (requêtes, temps CPU, mémoire, énergie RAPL) en comparant la version avant et après. À utiliser après /greenskill-analyser, quand on demande « mesure le gain », « prouve que c'est plus sobre », ou via /greenskill-mesurer.
 argument-hint: "[fichier ou fonction corrigé] [--n 5]"
+allowed-tools: Read, Grep, Glob, Bash(python3:*)
 ---
 
 # GreenSkill : mesurer le gain avant/après

@@ -170,6 +170,25 @@ RULES = [
      "Chargement complet d'une table / len() sur queryset", ".iterator(), pagination, .count()"),
     ("ORM-ALL", {"php"}, r"::all\(\)", False, "moyenne", "BDD",
      "Model::all() charge toute la table", "Pagination, chunk(), cursor(), colonnes ciblées"),
+    # --- API : pagination, cache HTTP, logs (RGESN Backend, creedengo EC13/EC24) ---
+    ("NO-PAGINATION", {"js"}, r"\.(findMany|findAll)\(\s*\)|\.find\(\s*(\{\s*\})?\s*\)\s*[;)]|\.find\(\s*\{\s*\}\s*\)",
+     False, "moyenne", "BDD", "Liste chargée sans limite : la réponse grossit avec la base",
+     "Pagination (take/skip, limit, curseur) et champs sélectionnés"),
+    ("NO-PAGINATION", {"csharp"}, r"_?\w*(db|context|Context)\.\w+\.(ToList|ToListAsync)\(\)", False, "moyenne", "BDD",
+     "Table entière matérialisée sans filtre ni limite", "Where + Skip/Take, projection Select"),
+    ("NO-PAGINATION", {"java"}, r"\.findAll\(\s*\)", False, "moyenne", "BDD",
+     "findAll() sans Pageable : toute la table", "findAll(Pageable) / Slice, projection DTO"),
+    ("NO-PAGINATION", {"php"}, r"->get\(\s*\)\s*;", False, "faible", "BDD",
+     "Requête ->get() sans limite (vérifier la taille possible)", "paginate() / cursorPaginate() / limit()"),
+    ("NO-CACHE", {"js", "python", "php", "csharp", "java"}, r"(?i)(cache[\"'\s:=-]*(control)?[\"'\s:,=]*[\"']?\s*(no-store|no-cache)|cache\s*:\s*[\"']no-store)",
+     False, "faible", "Réseau", "Cache HTTP désactivé : chaque visite retélécharge la ressource",
+     "Cache-Control: max-age + ETag pour les ressources stables ; no-store seulement pour le sensible"),
+    ("LOG-DEBUG", {"python"}, r"basicConfig\([^)]*level\s*=\s*logging\.DEBUG|setLevel\(\s*logging\.DEBUG", False, "faible", "I/O",
+     "Logs DEBUG activés : volume d'écriture et de stockage", "INFO/WARNING en production, rotation et durée de rétention"),
+    ("LOG-DEBUG", {"js"}, r"level\s*:\s*[\"'](debug|silly|trace)[\"']", False, "faible", "I/O",
+     "Logs debug activés : volume d'écriture et de stockage", "info/warn en production, rotation et rétention"),
+    ("LOG-DEBUG", {"csharp"}, r"SetMinimumLevel\(\s*LogLevel\.(Debug|Trace)", False, "faible", "I/O",
+     "Logs Debug/Trace activés : volume d'écriture et de stockage", "Information/Warning en production"),
     ("ORM-COUNT", {"csharp"}, r"\.Count\(\)\s*>\s*0|\.ToList\(\)\.(Count|Where|First|Any)", False, "moyenne", "BDD",
      "Matérialisation/comptage inutile", "Any() ; filtrer avant ToList()"),
     ("ORM-COUNT", {"php"}, r"->get\(\)->count\(\)|->(\w+)->count\(\)", False, "moyenne", "BDD",
@@ -244,6 +263,9 @@ REFERENCES = {
     "AUTOPLAY": "creedengo EC36/GCI36 · RGESN Contenus",
     "USEEFFECT-NODEPS": "RGESN Frontend",
     "LOG-LOOP": "RGESN Backend",
+    "NO-PAGINATION": "creedengo EC13/GCI13, EC24/GCI24 · RGESN Backend",
+    "NO-CACHE": "RGESN Backend / Frontend",
+    "LOG-DEBUG": "RGESN Backend (rétention des données)",
     "NESTED-LOOP": "RGESN Backend",
 }
 
@@ -451,4 +473,7 @@ def code_sortie(constats, fail_on):
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BrokenPipeError:  # sortie coupée par `head`, `less`… : pas une erreur
+        sys.stderr.close()
