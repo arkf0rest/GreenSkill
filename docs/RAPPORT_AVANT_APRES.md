@@ -60,6 +60,7 @@ Aucun chiffre n'est arrondi en notre faveur ; ce qui est une estimation est écr
 
 - Les gains les plus spectaculaires (lignes 1 à 10, 12 à 15) viennent de cas **construits pour contenir ces défauts**. Sur du code réel et déjà correct, il n'y a rien à gagner : c'est le cas du musée.
 - Les mesures d'énergie sont des **estimations** logicielles. Une mesure RAPL sur un PC Linux reste à faire (`pip install codecarbon && python3 demo/mesure_carbone.py -n 5`).
+- `simulation/ENERGIE_SIMULEE.md` donne en plus une énergie **SIMULÉE** (modèle de puissance supposé appliqué aux compteurs mesurés, serveur distant et réseau inclus). Ces chiffres **ne figurent pas dans le tableau ci-dessus** : ce ne sont pas des mesures, et une mesure RAPL réelle les remplace.
 - Les évaluations avec/sans plugin portent sur peu de cas, écrits par nous, jugés par un LLM ; l'écart est réel mais l'ampleur est incertaine.
 - Le scanner a été réglé sur django-helpdesk et parse-server ; son comportement sur d'autres projets n'est pas garanti. Il manque des problèmes (4 sur 13 trouvés seulement à la lecture dans la démo).
 - Sur les projets externes, **aucune correction n'a été appliquée ni mesurée** : on ne peut pas y annoncer de « après ».

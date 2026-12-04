@@ -23,6 +23,7 @@ Puis, dans Claude Code : « réduis la consommation de `demo/avant/gestion_locat
 |---|---|---|
 | Démo « gestion locative » (3 000 baux) | 2 277 appels distants → 4 ; 5,75 s → 0,018 s (−99,7 %) ; sortie identique | `demo/RAPPORT.md` |
 | Énergie estimée (CodeCarbon, estimation) | 16,9 → 0,07 mWh par relevé (−99,6 %) ; processeur seul −98 % | `demo/RESULTATS_ENERGIE.md` |
+| ⚠️ **Énergie SIMULÉE** (modèle, pas une mesure RAPL) | démo 871 → 2,4 J SIMULÉS par relevé, serveur distant et réseau inclus ; formule et hypothèses visibles | `simulation/ENERGIE_SIMULEE.md` |
 | Scanner sur nos exemples | rappel 100 % (43/43, dont 1 cas ajouté après coup pour le corriger), précision 100 %, 0 alerte sur code sobre | `evals/run_evals.py` |
 | Corpus de 21 cas (Python, JS, Java, PHP) | sorties identiques 21/21 ; problème vu par le scanner 18/18, 0 fausse alerte | `corpus/` |
 | Avec / sans le plugin (7 cas × 5 exécutions) | score 0,91 avec, 0,57 sans ; surcoût ~1,8× par réponse | `evals-claude/README.md` |
@@ -86,6 +87,7 @@ skills/greenskill-mesurer/        # skill 2
 └── scripts/greenmesure.py        # mesure avant/après
 tests/                            # test_securite.py, test_sortie.py (SARIF, --changed-only)
 corpus/                           # 21 cas avant/après rejoués (rejouer.py) + détection (detection.py)
+simulation/                       # énergie SIMULÉE (modèle documenté, pas une mesure) + hypothèses
 demo/                             # démo jury : programme avant/après, énergie CodeCarbon
 evals-claude/                     # claude plugin eval : avec / sans le plugin
 docs/                             # PRESENTATION.md (5 minutes), exemple de profil projet musée
