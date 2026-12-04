@@ -1,0 +1,11 @@
+{
+  "_avertissement": "SIMULÉ — hypothèses de modélisation choisies par l'équipe, pas des mesures. Une mesure RAPL réelle remplace toute valeur produite à partir de ce fichier.",
+  "puissance_cpu_w": {"valeur": 15.0, "justification": "Ordre de grandeur d'un cœur de serveur x86 en charge (ex. Xeon ~120 W de TDP / 8 cœurs)."},
+  "puissance_ram_w_par_go": {"valeur": 0.375, "justification": "Valeur par défaut de CodeCarbon (3/8 W par Go)."},
+  "memoire_residente_go": {"valeur": 0.5, "justification": "Mémoire supposée réservée au processus pendant toute sa durée."},
+  "cout_requete_sql_j": {"valeur": 0.002, "justification": "Travail d'un serveur de base distant par requête simple (~0,13 ms de CPU à 15 W). Non compté dans le temps mesuré, qui utilisait SQLite en local."},
+  "cout_appel_api_j": {"valeur": 0.37, "justification": "Serveur distant (10 ms de CPU à 15 W = 0,15 J) + réseau (2 Ko à 0,03 kWh/Go ≈ 0,22 J)."},
+  "cout_acces_fichier_j": {"valeur": 0.00005, "justification": "Appels système d'ouverture/lecture (ordre de grandeur de quelques µs de CPU)."},
+  "intensite_carbone_g_par_kwh": {"valeur": 41.0, "justification": "Mix électrique français, même valeur que demo/RESULTATS_ENERGIE.md."},
+  "fourchette": {"basse": 0.5, "haute": 2.0, "justification": "Toutes les hypothèses multipliées par ce facteur pour donner une fourchette."}
+}

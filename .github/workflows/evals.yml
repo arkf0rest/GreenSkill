@@ -17,6 +17,7 @@ jobs:
           python3 tests/test_securite.py
           python3 tests/test_sortie.py
           python3 tests/test_budget.py
+          python3 tests/test_simulation.py
       - name: Rappel / précision du scanner
         run: python3 evals/run_evals.py
       - name: Détection sur le corpus

@@ -1,0 +1,1053 @@
+{
+ "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+ "hypotheses": {
+  "_avertissement": "SIMULÉ — hypothèses de modélisation choisies par l'équipe, pas des mesures. Une mesure RAPL réelle remplace toute valeur produite à partir de ce fichier.",
+  "puissance_cpu_w": {
+   "valeur": 15.0,
+   "justification": "Ordre de grandeur d'un cœur de serveur x86 en charge (ex. Xeon ~120 W de TDP / 8 cœurs)."
+  },
+  "puissance_ram_w_par_go": {
+   "valeur": 0.375,
+   "justification": "Valeur par défaut de CodeCarbon (3/8 W par Go)."
+  },
+  "memoire_residente_go": {
+   "valeur": 0.5,
+   "justification": "Mémoire supposée réservée au processus pendant toute sa durée."
+  },
+  "cout_requete_sql_j": {
+   "valeur": 0.002,
+   "justification": "Travail d'un serveur de base distant par requête simple (~0,13 ms de CPU à 15 W). Non compté dans le temps mesuré, qui utilisait SQLite en local."
+  },
+  "cout_appel_api_j": {
+   "valeur": 0.37,
+   "justification": "Serveur distant (10 ms de CPU à 15 W = 0,15 J) + réseau (2 Ko à 0,03 kWh/Go ≈ 0,22 J)."
+  },
+  "cout_acces_fichier_j": {
+   "valeur": 5e-05,
+   "justification": "Appels système d'ouverture/lecture (ordre de grandeur de quelques µs de CPU)."
+  },
+  "intensite_carbone_g_par_kwh": {
+   "valeur": 41.0,
+   "justification": "Mix électrique français, même valeur que demo/RESULTATS_ENERGIE.md."
+  },
+  "fourchette": {
+   "basse": 0.5,
+   "haute": 2.0,
+   "justification": "Toutes les hypothèses multipliées par ce facteur pour donner une fourchette."
+  }
+ },
+ "resultats": [
+  {
+   "id": "demo-gestion-locative",
+   "titre": "Démo gestion locative, 1 relevé de 3 000 baux",
+   "source_mesures": "demo/RAPPORT.md",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.83,
+     "t_mur_s": 5.59,
+     "requetes_sql": 7556,
+     "appels_api": 2277,
+     "acces_fichier": 2277
+    },
+    "apres": {
+     "t_cpu_s": 0.06,
+     "t_mur_s": 0.07,
+     "requetes_sql": 1,
+     "appels_api": 4,
+     "acces_fichier": 1
+    }
+   },
+   "avant": {
+    "cpu_j": 12.45,
+    "ram_j": 1.048125,
+    "distant_j": 857.7158499999999,
+    "total_j": 871.2139749999999,
+    "fourchette_total_j": [
+     435.60698749999995,
+     1742.4279499999998
+    ],
+    "co2e_mg": 9.922159159722222
+   },
+   "apres": {
+    "cpu_j": 0.8999999999999999,
+    "ram_j": 0.013125000000000001,
+    "distant_j": 1.48205,
+    "total_j": 2.395175,
+    "fourchette_total_j": [
+     1.1975875,
+     4.79035
+    ],
+    "co2e_mg": 0.027278381944444444
+   },
+   "variation": -0.9972507615020754,
+   "variation_defavorable": -0.9890030460083012
+  },
+  {
+   "id": "java-concat-stringbuilder",
+   "titre": "Concaténation de String en boucle : O(n²) octets copiés",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.9329603479998241,
+     "t_mur_s": 0.9329603479998241,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.44004808600016077,
+     "t_mur_s": 0.44004808600016077,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 13.994405219997361,
+    "ram_j": 0.17493006524996702,
+    "distant_j": 0.0,
+    "total_j": 14.169335285247328,
+    "fourchette_total_j": [
+     7.084667642623664,
+     28.338670570494656
+    ],
+    "co2e_mg": 0.16137298519309456
+   },
+   "apres": {
+    "cpu_j": 6.6007212900024115,
+    "ram_j": 0.08250901612503014,
+    "distant_j": 0.0,
+    "total_j": 6.683230306127442,
+    "fourchette_total_j": [
+     3.341615153063721,
+     13.366460612254883
+    ],
+    "co2e_mg": 0.0761145673753403
+   },
+   "variation": -0.5283314162883975,
+   "variation_defavorable": 0.8866743348464098
+  },
+  {
+   "id": "java-contains-hashset",
+   "titre": "List.contains dans une boucle, O(n·m)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.7594548879999365,
+     "t_mur_s": 0.7594548879999365,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.5647885220000717,
+     "t_mur_s": 0.5647885220000717,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 11.391823319999048,
+    "ram_j": 0.1423977914999881,
+    "distant_j": 0.0,
+    "total_j": 11.534221111499036,
+    "fourchette_total_j": [
+     5.767110555749518,
+     23.068442222998073
+    ],
+    "co2e_mg": 0.13136196265873903
+   },
+   "apres": {
+    "cpu_j": 8.471827830001075,
+    "ram_j": 0.10589784787501344,
+    "distant_j": 0.0,
+    "total_j": 8.577725677876089,
+    "fourchette_total_j": [
+     4.288862838938044,
+     17.155451355752177
+    ],
+    "co2e_mg": 0.09769076466469989
+   },
+   "variation": -0.2563238041860903,
+   "variation_defavorable": 1.9747047832556388
+  },
+  {
+   "id": "java-findbyid-boucle",
+   "titre": "findById dans une boucle (JPA simulé)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.4243946619999406,
+     "t_mur_s": 0.4243946619999406,
+     "requetes_sql": 1500.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.4962299470000744,
+     "t_mur_s": 0.4962299470000744,
+     "requetes_sql": 1.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 6.365919929999109,
+    "ram_j": 0.07957399912498886,
+    "distant_j": 3.0,
+    "total_j": 9.445493929124098,
+    "fourchette_total_j": [
+     4.722746964562049,
+     18.890987858248195
+    ],
+    "co2e_mg": 0.10757368085946889
+   },
+   "apres": {
+    "cpu_j": 7.443449205001116,
+    "ram_j": 0.09304311506251395,
+    "distant_j": 0.002,
+    "total_j": 7.53849232006363,
+    "fourchette_total_j": [
+     3.769246160031815,
+     15.07698464012726
+    ],
+    "co2e_mg": 0.08585505142294689
+   },
+   "variation": -0.20189538242996982,
+   "variation_defavorable": 2.1924184702801206
+  },
+  {
+   "id": "java-pattern-boucle",
+   "titre": "Regex recompilée à chaque itération (String.matches)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.6473118249998606,
+     "t_mur_s": 0.6473118249998606,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.5422084219999306,
+     "t_mur_s": 0.5422084219999306,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 9.70967737499791,
+    "ram_j": 0.12137096718747387,
+    "distant_j": 0.0,
+    "total_j": 9.831048342185383,
+    "fourchette_total_j": [
+     4.915524171092692,
+     19.662096684370766
+    ],
+    "co2e_mg": 0.11196471723044463
+   },
+   "apres": {
+    "cpu_j": 8.133126329998959,
+    "ram_j": 0.10166407912498698,
+    "distant_j": 0.0,
+    "total_j": 8.234790409123946,
+    "fourchette_total_j": [
+     4.117395204561973,
+     16.46958081824789
+    ],
+    "co2e_mg": 0.0937851129928005
+   },
+   "variation": -0.1623690452433071,
+   "variation_defavorable": 2.3505238190267717
+  },
+  {
+   "id": "js-dom-innerhtml",
+   "titre": "innerHTML += en boucle : le navigateur ré-analyse toute la liste à chaque tour (DOM simulé)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.022886969999944995,
+     "t_mur_s": 0.022886969999944995,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.02793012799997996,
+     "t_mur_s": 0.02793012799997996,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.3433045499991749,
+    "ram_j": 0.0042913068749896865,
+    "distant_j": 0.0,
+    "total_j": 0.3475958568741646,
+    "fourchette_total_j": [
+     0.1737979284370823,
+     0.6951917137483292
+    ],
+    "co2e_mg": 0.003958730592177986
+   },
+   "apres": {
+    "cpu_j": 0.4189519199996994,
+    "ram_j": 0.005236898999996242,
+    "distant_j": 0.0,
+    "total_j": 0.4241888189996956,
+    "fourchette_total_j": [
+     0.2120944094998478,
+     0.8483776379993913
+    ],
+    "co2e_mg": 0.004831039327496533
+   },
+   "variation": 0.2203506187165485,
+   "variation_defavorable": 3.881402474866194
+  },
+  {
+   "id": "js-fetch-boucle",
+   "titre": "await d'un appel réseau dans une boucle",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.030599022000160403,
+     "t_mur_s": 0.030599022000160403,
+     "requetes_sql": 0,
+     "appels_api": 1500.0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.02826721999986148,
+     "t_mur_s": 0.02826721999986148,
+     "requetes_sql": 0,
+     "appels_api": 1.0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.45898533000240604,
+    "ram_j": 0.0057373166250300756,
+    "distant_j": 555.0,
+    "total_j": 555.4647226466275,
+    "fourchette_total_j": [
+     277.73236132331374,
+     1110.929445293255
+    ],
+    "co2e_mg": 6.326126007919924
+   },
+   "apres": {
+    "cpu_j": 0.4240082999979222,
+    "ram_j": 0.005300103749974028,
+    "distant_j": 0.37,
+    "total_j": 0.7993084037478962,
+    "fourchette_total_j": [
+     0.3996542018739481,
+     1.5986168074957925
+    ],
+    "co2e_mg": 0.009103234598239928
+   },
+   "variation": -0.9985610095994226,
+   "variation_defavorable": -0.9942440383976904
+  },
+  {
+   "id": "js-includes-set",
+   "titre": "Recherche linéaire dans une boucle",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.06839023099996666,
+     "t_mur_s": 0.06839023099996666,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.025412185000050158,
+     "t_mur_s": 0.025412185000050158,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 1.0258534649995,
+    "ram_j": 0.012823168312493749,
+    "distant_j": 0.0,
+    "total_j": 1.0386766333119937,
+    "fourchette_total_j": [
+     0.5193383166559968,
+     2.0773532666239873
+    ],
+    "co2e_mg": 0.011829372768275484
+   },
+   "apres": {
+    "cpu_j": 0.38118277500075237,
+    "ram_j": 0.004764784687509405,
+    "distant_j": 0.0,
+    "total_j": 0.3859475596882618,
+    "fourchette_total_j": [
+     0.1929737798441309,
+     0.7718951193765236
+    ],
+    "co2e_mg": 0.004395513874227426
+   },
+   "variation": -0.6284237583572053,
+   "variation_defavorable": 0.4863049665711786
+  },
+  {
+   "id": "js-json-clone",
+   "titre": "Clonage par JSON.parse(JSON.stringify()) (gain variable selon le moteur)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.1816568050001024,
+     "t_mur_s": 0.1816568050001024,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.16175498099983088,
+     "t_mur_s": 0.16175498099983088,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 2.724852075001536,
+    "ram_j": 0.0340606509375192,
+    "distant_j": 0.0,
+    "total_j": 2.758912725939055,
+    "fourchette_total_j": [
+     1.3794563629695276,
+     5.51782545187811
+    ],
+    "co2e_mg": 0.03142095048986146
+   },
+   "apres": {
+    "cpu_j": 2.426324714997463,
+    "ram_j": 0.03032905893746829,
+    "distant_j": 0.0,
+    "total_j": 2.4566537739349315,
+    "fourchette_total_j": [
+     1.2283268869674657,
+     4.913307547869863
+    ],
+    "co2e_mg": 0.027978556869814496
+   },
+   "variation": -0.1095572720232545,
+   "variation_defavorable": 2.561770911906982
+  },
+  {
+   "id": "js-lecture-sync-boucle",
+   "titre": "Fichier de configuration relu à chaque itération",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.032580741999936436,
+     "t_mur_s": 0.032580741999936436,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 4000.0
+    },
+    "apres": {
+     "t_cpu_s": 0.023865995000051043,
+     "t_mur_s": 0.023865995000051043,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 1.0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.48871112999904653,
+    "ram_j": 0.006108889124988082,
+    "distant_j": 0.2,
+    "total_j": 0.6948200191240346,
+    "fourchette_total_j": [
+     0.3474100095620173,
+     1.3896400382480691
+    ],
+    "co2e_mg": 0.007913227995579284
+   },
+   "apres": {
+    "cpu_j": 0.35798992500076565,
+    "ram_j": 0.004474874062509571,
+    "distant_j": 5e-05,
+    "total_j": 0.3625147990632752,
+    "fourchette_total_j": [
+     0.1812573995316376,
+     0.7250295981265504
+    ],
+    "co2e_mg": 0.004128640767109523
+   },
+   "variation": -0.4782608602436345,
+   "variation_defavorable": 1.086956559025462
+  },
+  {
+   "id": "php-count-boucle",
+   "titre": "count() recalculé dans la condition du for (PHP l'optimise partiellement)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.02740610499995455,
+     "t_mur_s": 0.02740610499995455,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.025859233000119275,
+     "t_mur_s": 0.025859233000119275,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.41109157499931825,
+    "ram_j": 0.005138644687491478,
+    "distant_j": 0.0,
+    "total_j": 0.41623021968680973,
+    "fourchette_total_j": [
+     0.20811510984340487,
+     0.8324604393736195
+    ],
+    "co2e_mg": 0.004740399724210889
+   },
+   "apres": {
+    "cpu_j": 0.3878884950017891,
+    "ram_j": 0.004848606187522364,
+    "distant_j": 0.0,
+    "total_j": 0.3927371011893115,
+    "fourchette_total_j": [
+     0.19636855059465574,
+     0.785474202378623
+    ],
+    "co2e_mg": 0.004472839207989381
+   },
+   "variation": -0.05644260648632269,
+   "variation_defavorable": 2.774229574054709
+  },
+  {
+   "id": "php-in-array-flip",
+   "titre": "in_array dans une boucle, O(n·m)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.03705795099995157,
+     "t_mur_s": 0.03705795099995157,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.02758845400012433,
+     "t_mur_s": 0.02758845400012433,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.5558692649992736,
+    "ram_j": 0.00694836581249092,
+    "distant_j": 0.0,
+    "total_j": 0.5628176308117645,
+    "fourchette_total_j": [
+     0.28140881540588225,
+     1.125635261623529
+    ],
+    "co2e_mg": 0.006409867462022874
+   },
+   "apres": {
+    "cpu_j": 0.41382681000186494,
+    "ram_j": 0.005172835125023312,
+    "distant_j": 0.0,
+    "total_j": 0.41899964512688825,
+    "fourchette_total_j": [
+     0.20949982256344413,
+     0.8379992902537765
+    ],
+    "co2e_mg": 0.0047719404028340046
+   },
+   "variation": -0.2555321258814233,
+   "variation_defavorable": 1.9778714964743067
+  },
+  {
+   "id": "php-n-plus-1-sqlite",
+   "titre": "Requête préparée par bien (N+1) au lieu d'une jointure",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.026109634000022197,
+     "t_mur_s": 0.026109634000022197,
+     "requetes_sql": 1501.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.022528495999949882,
+     "t_mur_s": 0.022528495999949882,
+     "requetes_sql": 1.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.39164451000033296,
+    "ram_j": 0.004895556375004162,
+    "distant_j": 3.0020000000000002,
+    "total_j": 3.3985400663753373,
+    "fourchette_total_j": [
+     1.6992700331876687,
+     6.797080132750675
+    ],
+    "co2e_mg": 0.03870559520038579
+   },
+   "apres": {
+    "cpu_j": 0.33792743999924824,
+    "ram_j": 0.004224092999990603,
+    "distant_j": 0.002,
+    "total_j": 0.34415153299923884,
+    "fourchette_total_j": [
+     0.17207576649961942,
+     0.6883030659984777
+    ],
+    "co2e_mg": 0.003919503570269109
+   },
+   "variation": -0.8987354786826778,
+   "variation_defavorable": -0.5949419147307113
+  },
+  {
+   "id": "py-appartenance-liste",
+   "titre": "Test d'appartenance à une liste dans une boucle, O(n·m)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.051775600000155464,
+     "t_mur_s": 0.051775600000155464,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.012004046000129165,
+     "t_mur_s": 0.012004046000129165,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.776634000002332,
+    "ram_j": 0.00970792500002915,
+    "distant_j": 0.0,
+    "total_j": 0.7863419250023611,
+    "fourchette_total_j": [
+     0.39317096250118055,
+     1.5726838500047222
+    ],
+    "co2e_mg": 0.00895556081252689
+   },
+   "apres": {
+    "cpu_j": 0.18006069000193747,
+    "ram_j": 0.0022507586250242184,
+    "distant_j": 0.0,
+    "total_j": 0.1823114486269617,
+    "fourchette_total_j": [
+     0.09115572431348085,
+     0.3646228972539234
+    ],
+    "co2e_mg": 0.0020763248315848414
+   },
+   "variation": -0.7681524501870935,
+   "variation_defavorable": -0.07260980074837406
+  },
+  {
+   "id": "py-calcul-repete",
+   "titre": "Fonction pure recalculée avec les mêmes arguments",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.19662957600007758,
+     "t_mur_s": 0.19662957600007758,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.021497431999932815,
+     "t_mur_s": 0.021497431999932815,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 2.9494436400011637,
+    "ram_j": 0.036868045500014546,
+    "distant_j": 0.0,
+    "total_j": 2.986311685501178,
+    "fourchette_total_j": [
+     1.493155842750589,
+     5.972623371002356
+    ],
+    "co2e_mg": 0.03401077197376342
+   },
+   "apres": {
+    "cpu_j": 0.3224614799989922,
+    "ram_j": 0.004030768499987403,
+    "distant_j": 0.0,
+    "total_j": 0.3264922484989796,
+    "fourchette_total_j": [
+     0.1632461242494898,
+     0.6529844969979592
+    ],
+    "co2e_mg": 0.003718383941238379
+   },
+   "variation": -0.890670404538103,
+   "variation_defavorable": -0.5626816181524119
+  },
+  {
+   "id": "py-concatenation-chaine",
+   "titre": "Concaténation en boucle au niveau module (variable globale) : O(n²), l'optimisation de CPython ne s'applique pas",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 3.993761720000066,
+     "t_mur_s": 3.993761720000066,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.023728332999780832,
+     "t_mur_s": 0.023728332999780832,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 59.90642580000099,
+    "ram_j": 0.7488303225000124,
+    "distant_j": 0.0,
+    "total_j": 60.655256122501,
+    "fourchette_total_j": [
+     30.3276280612505,
+     121.310512245002
+    ],
+    "co2e_mg": 0.6907959725062613
+   },
+   "apres": {
+    "cpu_j": 0.3559249949967125,
+    "ram_j": 0.004449062437458906,
+    "distant_j": 0.0,
+    "total_j": 0.3603740574341714,
+    "fourchette_total_j": [
+     0.1801870287170857,
+     0.7207481148683428
+    ],
+    "co2e_mg": 0.004104260098555841
+   },
+   "variation": -0.9940586508000832,
+   "variation_defavorable": -0.9762346032003327
+  },
+  {
+   "id": "py-concatenation-locale",
+   "titre": "Concaténation en boucle dans une fonction (variable locale) : CPython l'optimise, gain négligeable (cas honnête, 🟢)",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.016421186000115995,
+     "t_mur_s": 0.016421186000115995,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.0180554389999088,
+     "t_mur_s": 0.0180554389999088,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.24631779000173992,
+    "ram_j": 0.003078972375021749,
+    "distant_j": 0.0,
+    "total_j": 0.24939676237676167,
+    "fourchette_total_j": [
+     0.12469838118838084,
+     0.49879352475352334
+    ],
+    "co2e_mg": 0.002840352015957564
+   },
+   "apres": {
+    "cpu_j": 0.270831584998632,
+    "ram_j": 0.0033853948124829003,
+    "distant_j": 0.0,
+    "total_j": 0.2742169798111149,
+    "fourchette_total_j": [
+     0.13710848990555746,
+     0.5484339596222298
+    ],
+    "co2e_mg": 0.0031230267145154755
+   },
+   "variation": 0.0995210090051512,
+   "variation_defavorable": 3.3980840360206046
+  },
+  {
+   "id": "py-fichier-ouvert-boucle",
+   "titre": "Fichier ouvert et fermé à chaque ligne",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.03449261099990508,
+     "t_mur_s": 0.03449261099990508,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 3000.0
+    },
+    "apres": {
+     "t_cpu_s": 0.02124281700002939,
+     "t_mur_s": 0.02124281700002939,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 1.0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.5173891649985762,
+    "ram_j": 0.006467364562482203,
+    "distant_j": 0.15,
+    "total_j": 0.6738565295610585,
+    "fourchette_total_j": [
+     0.33692826478052923,
+     1.347713059122117
+    ],
+    "co2e_mg": 0.007674477142223165
+   },
+   "apres": {
+    "cpu_j": 0.31864225500044085,
+    "ram_j": 0.003983028187505511,
+    "distant_j": 5e-05,
+    "total_j": 0.32267528318794636,
+    "fourchette_total_j": [
+     0.16133764159397318,
+     0.6453505663758927
+    ],
+    "co2e_mg": 0.0036749129474182777
+   },
+   "variation": -0.5211513593284717,
+   "variation_defavorable": 0.9153945626861132
+  },
+  {
+   "id": "py-lecture-integrale",
+   "titre": "Fichier entier chargé en mémoire au lieu d'être lu ligne à ligne",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.15865896499985865,
+     "t_mur_s": 0.15865896499985865,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.10784795199992914,
+     "t_mur_s": 0.10784795199992914,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 2.37988447499788,
+    "ram_j": 0.029748555937473498,
+    "distant_j": 0.0,
+    "total_j": 2.4096330309353533,
+    "fourchette_total_j": [
+     1.2048165154676767,
+     4.819266061870707
+    ],
+    "co2e_mg": 0.027443042852319303
+   },
+   "apres": {
+    "cpu_j": 1.617719279998937,
+    "ram_j": 0.020221490999986713,
+    "distant_j": 0.0,
+    "total_j": 1.6379407709989238,
+    "fourchette_total_j": [
+     0.8189703854994619,
+     3.2758815419978475
+    ],
+    "co2e_mg": 0.018654325447487744
+   },
+   "variation": -0.3202530219453706,
+   "variation_defavorable": 1.7189879122185177
+  },
+  {
+   "id": "py-liste-intermediaire",
+   "titre": "Liste intermédiaire inutile passée à sum()",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.31542845199987823,
+     "t_mur_s": 0.31542845199987823,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.2256421899999168,
+     "t_mur_s": 0.2256421899999168,
+     "requetes_sql": 0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 4.7314267799981735,
+    "ram_j": 0.05914283474997717,
+    "distant_j": 0.0,
+    "total_j": 4.790569614748151,
+    "fourchette_total_j": [
+     2.3952848073740753,
+     9.581139229496301
+    ],
+    "co2e_mg": 0.05455926505685394
+   },
+   "apres": {
+    "cpu_j": 3.384632849998752,
+    "ram_j": 0.0423079106249844,
+    "distant_j": 0.0,
+    "total_j": 3.4269407606237365,
+    "fourchette_total_j": [
+     1.7134703803118683,
+     6.853881521247473
+    ],
+    "co2e_mg": 0.03902904755154811
+   },
+   "variation": -0.28464858331802007,
+   "variation_defavorable": 1.8614056667279197
+  },
+  {
+   "id": "py-n-plus-1",
+   "titre": "N+1 : une requête client par commande",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.02075474799994481,
+     "t_mur_s": 0.02075474799994481,
+     "requetes_sql": 2001.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.019342358000130844,
+     "t_mur_s": 0.019342358000130844,
+     "requetes_sql": 1.0,
+     "appels_api": 0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.31132121999917217,
+    "ram_j": 0.003891515249989652,
+    "distant_j": 4.002,
+    "total_j": 4.317212735249162,
+    "fourchette_total_j": [
+     2.158606367624581,
+     8.634425470498323
+    ],
+    "co2e_mg": 0.04916825615144878
+   },
+   "apres": {
+    "cpu_j": 0.29013537000196266,
+    "ram_j": 0.003626692125024533,
+    "distant_j": 0.002,
+    "total_j": 0.2957620621269872,
+    "fourchette_total_j": [
+     0.1478810310634936,
+     0.5915241242539744
+    ],
+    "co2e_mg": 0.0033684012631129095
+   },
+   "variation": -0.931492358550657,
+   "variation_defavorable": -0.7259694342026277
+  },
+  {
+   "id": "py-requetes-unitaires",
+   "titre": "Un appel d'API par élément au lieu d'un appel groupé",
+   "source_mesures": "corpus/resultats.json",
+   "etiquette": "SIMULÉ — estimation par modèle, pas une mesure RAPL",
+   "entrees_mesurees": {
+    "avant": {
+     "t_cpu_s": 0.013330595000070389,
+     "t_mur_s": 0.013330595000070389,
+     "requetes_sql": 0,
+     "appels_api": 1500.0,
+     "acces_fichier": 0
+    },
+    "apres": {
+     "t_cpu_s": 0.01204324400009682,
+     "t_mur_s": 0.01204324400009682,
+     "requetes_sql": 0,
+     "appels_api": 1.0,
+     "acces_fichier": 0
+    }
+   },
+   "avant": {
+    "cpu_j": 0.19995892500105583,
+    "ram_j": 0.002499486562513198,
+    "distant_j": 555.0,
+    "total_j": 555.2024584115636,
+    "fourchette_total_j": [
+     277.6012292057818,
+     1110.4049168231272
+    ],
+    "co2e_mg": 6.3231391096872525
+   },
+   "apres": {
+    "cpu_j": 0.1806486600014523,
+    "ram_j": 0.0022581082500181537,
+    "distant_j": 0.37,
+    "total_j": 0.5529067682514704,
+    "fourchette_total_j": [
+     0.2764533841257352,
+     1.105813536502941
+    ],
+    "co2e_mg": 0.006296993749530635
+   },
+   "variation": -0.9990041348703078,
+   "variation_defavorable": -0.9960165394812311
+  }
+ ]
+}
