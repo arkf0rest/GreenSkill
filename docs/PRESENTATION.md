@@ -13,7 +13,8 @@ serveurs, en batterie et en CO₂. GreenSkill est un skill Claude qui les trouve
 3. `python3 demo/lancer_demo.py` : même résultat avant et après, chiffres affichés.
 
 Chiffres de la démo (3 000 baux, `demo/RAPPORT.md`) : **2 277 appels au service distant → 4**, durée
-**5,75 s → 0,018 s (−99,7 %)**, sortie identique octet pour octet.
+**5,59 s → 0,07 s (−99 %)** (temps CPU 0,83 s → 0,06 s), sortie identique octet pour octet. Le temps réel est
+surtout de l'attente réseau simulée : le meilleur indicateur est le nombre d'appels et le temps CPU.
 
 ## 1:30 – 2:30 · Pourquoi on peut lui faire confiance
 - **Rappel 100 % (43 problèmes sur 43, dont une règle ajoutée après avoir vu le raté), précision 100 %, 0 fausse alerte sur le code sobre** (`evals/`).
@@ -31,7 +32,7 @@ de la méthode, annoncé tel quel.
 
 ## 3:30 – 4:15 · Énergie et CO₂ (estimations, à dire comme telles)
 CodeCarbon : **16,9 → 0,07 mWh par relevé (−99,6 %)**, processeur seul **−98 %**. Valeurs absolues minuscules ;
-c'est le rapport (×100 à ×250) qui compte, multiplié par chaque exécution. Pas de compteur RAPL dans notre
+c'est le rapport (×56 sur le processeur seul, ×245 au total) qui compte, multiplié par chaque exécution. Pas de compteur RAPL dans notre
 conteneur : chiffres estimés, à refaire sur un PC Linux pour une vraie mesure.
 
 ## 4:15 – 5:00 · Sûr, installable, intégré
@@ -41,10 +42,11 @@ conteneur : chiffres estimés, à refaire sur un PC Linux pour une vraie mesure.
   `/plugin install greenskill@greenskill` (testé en profil vierge). Coût permanent : ~250 tokens.
 - **Dans la CI** : `greenscan.py --fail-on forte --changed-only --sarif` : seulement les lignes de la PR,
   rapport dans l'onglet Code scanning de GitHub.
-- **Pour le sujet national « Musée 2026 »** : un site frugal (images optimisées, chargement paresseux), analysé
-  puis mesuré avant/après avec les mêmes outils.
+- **Pour le sujet national « Musée 2026 »** : le site 3D est analysé et mesuré avec les mêmes outils
+  (`ci/mesure_apres.py`, budgets en CI). Il était déjà sobre : on n'annonce **aucun gain**, mais un garde-fou
+  et des chiffres honnêtes, y compris quand le poids monte (textures HD : 233 → 463 Ko, sous les budgets).
 
-## Questions probables
+## Questions probables (liste complète : `docs/QUESTIONS_JURY.md`)
 - *« Vos chiffres sont-ils fiables ? »* Médianes sur plusieurs exécutions, séries brutes publiées ; temps sur
   conteneur partagé = ordres de grandeur, compteurs (requêtes, appels) déterministes.
 - *« Le skill consomme-t-il lui-même ? »* Oui : ~2 150 tokens à l'appel (−27 % après allègement), ~250 en
