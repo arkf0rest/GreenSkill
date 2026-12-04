@@ -1,0 +1,22 @@
+# GitHub Action pour un site statique (HTML/CSS/JS) : à copier dans .github/workflows/greenskill.yml.
+# 1) scanner GreenSkill (échoue sur une piste 🔴) ; 2) budget de poids (images, JS, CSS, page).
+# Adapter SITE (dossier du site) et copier les scripts du skill et ci/budget_statique.py dans le dépôt.
+name: GreenSkill (site statique)
+on:
+  pull_request:
+  push:
+    branches: [main]
+env:
+  SITE: .
+jobs:
+  eco-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan d'éco-conception
+        run: python3 .claude/skills/greenskill-analyser/scripts/greenscan.py "$SITE" --fail-on forte
+      - name: Budget de poids
+        run: python3 ci/budget_statique.py "$SITE"

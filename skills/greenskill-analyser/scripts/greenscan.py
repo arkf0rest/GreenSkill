@@ -107,11 +107,11 @@ RULES = [
      "Construire une fois (map().join('')) ou DocumentFragment"),
 
     # --- Recherche linéaire en boucle ---
-    ("AWAIT-LOOP", {"js"}, r"\bawait\s+(?!Promise\.|null\b)", True, "moyenne", "Réseau",
-     "await dans une boucle : les appels sont exécutés l'un après l'autre (latence × n)",
+    ("AWAIT-LOOP", {"js"}, r"\bawait\s+(?!Promise\.|null\b)", True, "faible", "Réseau",
+     "await dans une boucle : appels exécutés l'un après l'autre (latence × n) ; à valider, le séquentiel est parfois voulu (ordre, limite de débit)",
      "Si les itérations sont indépendantes : un appel groupé (batch) ou Promise.all borné"),
-    ("LIN-SEARCH", {"js"}, r"\.(includes|indexOf|find|findIndex)\s*\(",
-     True, "moyenne", "CPU", "Recherche linéaire dans une boucle (O(n·m))",
+    ("LIN-SEARCH", {"js"}, r"^(?!\s*function\s+_\w+\().*\.(includes|indexOf|find|findIndex)\s*\((?![\s]*[\"'`/])",
+     True, "faible", "CPU", "Recherche linéaire dans une boucle (O(n·m))",
      "Construire un Set/Map hors de la boucle"),
     ("LIN-SEARCH", {"python"}, r"\bif\s+.+\s+(not\s+)?in\s+(self\.)?\w*(list|liste|ids|items|elements|values|tab)\w*\s*:",
      True, "moyenne", "CPU", "Test d'appartenance à une liste dans une boucle (O(n·m))",
